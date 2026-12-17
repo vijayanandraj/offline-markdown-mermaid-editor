@@ -46,9 +46,13 @@
     .exit-preview { position:fixed; top:14px; right:18px; z-index:20; opacity:.3; transition:opacity .2s; }
     .exit-preview:hover, .exit-preview:focus-visible { opacity:1; }
     .exit-preview[hidden] { display:none; }
-    body.preview-mode .toolbar, body.preview-mode .pane:first-child, body.preview-mode .pane-header { display:none; }
-    body.preview-mode .workspace { grid-template-columns:1fr; grid-template-rows:1fr; }
-    body.preview-mode #preview { padding:56px max(24px, calc((100% - 820px) / 2)) 96px; font-size:17px; }
+    body.preview-mode .toolbar, body.preview-mode .pane:first-child, body.preview-mode .pane-header, body.shared-view .toolbar, body.shared-view .pane:first-child, body.shared-view .pane-header { display:none; }
+    body.preview-mode .workspace, body.shared-view .workspace { grid-template-columns:1fr; grid-template-rows:1fr; }
+    body.preview-mode #preview, body.shared-view #preview { padding:56px max(24px, calc((100% - 820px) / 2)) 96px; font-size:17px; }
+    .shared-banner { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--toolbar); color:var(--toolbar-text); font-size:13px; }
+    .shared-banner[hidden] { display:none; }
+    .shared-banner span { margin-right:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cbd5e1; }
+    .shared-banner strong { color:var(--toolbar-text); }
     #preview:focus { outline:none; }
     .workspace { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; }
     .pane { min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--panel); }
@@ -87,7 +91,7 @@
     @page { margin:16mm; }
     @media print {
       html, body { height:auto; background:#fff; color:#111; overflow:visible; }
-      .toolbar, .pane:first-child, .pane-header, .exit-preview { display:none !important; }
+      .toolbar, .pane:first-child, .pane-header, .exit-preview, .shared-banner { display:none !important; }
       .workspace, .pane { display:block; min-height:0; background:#fff; }
       #preview { display:block; overflow:visible; padding:0; color:#111; }
       #preview a { color:#111; text-decoration:underline; }
@@ -105,6 +109,7 @@
     <button id="libraryButton" type="button" title="Documents saved in this browser">Documents</button>
     <button id="openButton" type="button" title="Open a Markdown file (Ctrl+O)">Open file</button>
     <button id="saveAsButton" type="button" title="Save to a file on disk (Ctrl+S saves again)">Save as…</button>
+    <button id="shareButton" type="button" title="Copy a read-only link to this document (the document travels inside the link)">Share link</button>
     <div class="template-control">
       <label for="templateSelect">Template</label>
       <select id="templateSelect">
@@ -124,6 +129,7 @@
     <button id="copyButton" type="button">Copy HTML</button>
     <a class="github-star" href="https://github.com/vijayanandraj/offline-markdown-mermaid-editor" target="_blank" rel="noopener noreferrer" aria-label="Star Offline Markdown Mermaid Editor on GitHub">★ Star on GitHub</a>
   </header>
+  <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" title="Save this document to your browser and edit it">Edit a copy</button></div>
   <main class="workspace">
     <section class="pane" aria-label="Markdown source">
       <div class="pane-header"><span>Markdown</span><span id="editorStatus">0 words · 0 characters</span></div>
@@ -161,6 +167,9 @@
     const DOC_PREFIX = 'offline-markdown-editor-doc-v1:';
     const MARKDOWN_FILE_TYPES = [{ description:'Markdown', accept:{ 'text/markdown':['.md', '.markdown'], 'text/plain':['.txt'] } }];
     const THEME_KEY = 'offline-markdown-editor-theme-v1';
+    // Share links carry the compressed document in the URL fragment, which browsers never send to the server.
+    const SHARE_PREFIX = '#view=';
+    const LONG_LINK_LENGTH = 8000;
     const DEFAULT_MARKDOWN = `# Markdown, diagrams, and ideas — in one place
 
 Welcome to a private, local-first workspace for turning rough notes into clear documents. Everything you write stays in this browser unless you choose to download it.
@@ -321,6 +330,9 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     const libraryDialog = document.getElementById('libraryDialog');
     const libraryList = document.getElementById('libraryList');
     const exitPreviewButton = document.getElementById('exitPreviewButton');
+    const sharedBanner = document.getElementById('sharedBanner');
+    const sharedTitle = document.getElementById('sharedTitle');
+    const originalTitle = document.title;
     let markdownRevision = 0, mermaidTimer = null, scrollFrame = null;
     // library holds metadata only ({ id, name, updatedAt }); each document's content lives under DOC_PREFIX + id.
     let library = [], currentId = null, lastSaved = null, fileHandle = null;
@@ -351,6 +363,9 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         localStorage.setItem(CURRENT_KEY, currentId);
         editor.value = localStorage.getItem(DOC_PREFIX + currentId) ?? ''; docName.value = currentEntry().name; lastSaved = editor.value;
       } catch (_) { library = []; currentId = null; editor.value = DEFAULT_MARKDOWN; docName.value = 'Untitled'; setSaveStatus('Local storage is unavailable'); }
+      applyStoredTheme();
+    }
+    function applyStoredTheme() {
       try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.add('dark'); } catch (_) {}
       updateThemeButton(); configureMermaid();
     }
@@ -437,10 +452,50 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         preview.scrollTop = sourceRange > 0 && previewRange > 0 ? (editor.scrollTop / sourceRange) * previewRange : 0; scrollFrame = null;
       });
     }
-    async function copyHtml() {
-      const html = preview.innerHTML;
-      try { await navigator.clipboard.writeText(html); setSaveStatus('Rendered HTML copied'); }
-      catch (_) { const temp = document.createElement('textarea'); temp.value = html; document.body.append(temp); temp.select(); document.execCommand('copy'); temp.remove(); setSaveStatus('Rendered HTML copied'); }
+    async function copyText(text) {
+      try { await navigator.clipboard.writeText(text); }
+      catch (_) { const temp = document.createElement('textarea'); temp.value = text; document.body.append(temp); temp.select(); document.execCommand('copy'); temp.remove(); }
+    }
+    async function copyHtml() { await copyText(preview.innerHTML); setSaveStatus('Rendered HTML copied'); }
+    function toBase64Url(bytes) {
+      let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function fromBase64Url(text) { return Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), char => char.charCodeAt(0)); }
+    async function pipeBytes(bytes, transform) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer()); }
+    async function encodeShare(name, markdown) { return toBase64Url(await pipeBytes(new TextEncoder().encode(JSON.stringify({ name, markdown })), new CompressionStream('deflate-raw'))); }
+    async function decodeShare(data) { return JSON.parse(new TextDecoder().decode(await pipeBytes(fromBase64Url(data), new DecompressionStream('deflate-raw')))); }
+    async function shareLink() {
+      if (location.protocol === 'file:') { setSaveStatus('Share links need the hosted editor — open it from its web address'); return; }
+      if (!window.CompressionStream) { setSaveStatus('This browser cannot create share links'); return; }
+      try {
+        const link = location.origin + location.pathname + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
+        await copyText(link);
+        const size = `${Math.ceil(link.length / 1024)} KB`;
+        setSaveStatus(link.length > LONG_LINK_LENGTH ? `Share link copied (${size}) — long links may be cut off by chat or email apps` : `Read-only share link copied (${size})`);
+      } catch (error) { console.error('Share error:', error); setSaveStatus('Could not create share link'); }
+    }
+    async function openSharedView(data) {
+      let shared;
+      try { shared = await decodeShare(data); }
+      catch (error) {
+        console.error('Shared link error:', error); history.replaceState(null, '', location.pathname + location.search);
+        restoreState(); renderMarkdown(); setSaveStatus('That share link is incomplete or damaged'); return;
+      }
+      // currentId stays null, so viewing a shared document never writes to this browser's library.
+      const name = String(shared.name || 'Untitled');
+      applyStoredTheme(); document.body.classList.add('shared-view'); sharedBanner.hidden = false;
+      sharedTitle.textContent = name; docName.value = name; document.title = `${name} · Shared`;
+      editor.value = String(shared.markdown ?? ''); renderMarkdown(); preview.focus();
+    }
+    function editSharedCopy() {
+      const name = docName.value, markdown = editor.value;
+      history.replaceState(null, '', location.pathname + location.search);
+      document.body.classList.remove('shared-view'); sharedBanner.hidden = true; document.title = originalTitle;
+      restoreState();
+      try { openDocument(createDocument(name, markdown).id); setSaveStatus(`Saved “${name}” to Documents`); }
+      catch (_) { editor.value = markdown; docName.value = name; renderMarkdown(); setSaveStatus('Editing shared copy — not stored locally (storage full)'); }
+      editor.focus();
     }
     function fileBaseName() { return (docName.value.trim() || 'document').replace(/[\\/:*?"<>|]+/g, '-'); }
     function stripExtension(name) { return name.replace(/\.(md|markdown|txt)$/i, ''); }
@@ -605,8 +660,9 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape') { closeMermaidMenu(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveFile(); }
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); openFile(); }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o' && !document.body.classList.contains('shared-view')) { event.preventDefault(); openFile(); }
     });
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith(SHARE_PREFIX)) location.reload(); });
     document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('preview-mode')) setPreviewMode(false); });
     docName.addEventListener('input', renameDocument);
     docName.addEventListener('blur', () => { if (!docName.value.trim()) docName.value = 'Untitled'; });
@@ -628,13 +684,16 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     document.getElementById('closeLibraryButton').addEventListener('click', () => libraryDialog.close());
     document.getElementById('openButton').addEventListener('click', openFile);
     document.getElementById('saveAsButton').addEventListener('click', saveAs);
+    document.getElementById('shareButton').addEventListener('click', shareLink);
+    document.getElementById('editCopyButton').addEventListener('click', editSharedCopy);
     document.getElementById('previewButton').addEventListener('click', () => setPreviewMode(true));
     exitPreviewButton.addEventListener('click', () => setPreviewMode(false));
     editor.addEventListener('input', renderMarkdown); editor.addEventListener('scroll', syncPreviewScroll, {passive:true});
     editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
     themeButton.addEventListener('click', () => { const dark = document.body.classList.toggle('dark'); try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {} updateThemeButton(); configureMermaid(); renderMarkdown(); });
     document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('copyButton').addEventListener('click', copyHtml);
-    restoreState(); renderMarkdown();
+    if (location.hash.startsWith(SHARE_PREFIX)) openSharedView(location.hash.slice(SHARE_PREFIX.length));
+    else { restoreState(); renderMarkdown(); }
   })();
   </script>
 </body>

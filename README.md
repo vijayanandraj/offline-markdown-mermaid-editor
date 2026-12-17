@@ -11,6 +11,7 @@ A free, local-first Markdown editor with live preview and Mermaid diagram suppor
 - A local document library: every document autosaves in the browser and can be reopened, copied, or deleted from **Documents**
 - **Open file** (Ctrl+O, or drop a `.md` file on the editor) and **Save as…** (Ctrl+S saves again to the same file in Chromium browsers; other browsers download the file)
 - **Full preview** for distraction-free, full-screen reading (Esc to exit)
+- **Share link**: copies a read-only link to the current document. The document is compressed into the link's `#` fragment, which browsers never send to the server, so nothing is uploaded. Recipients see a clean reading view and can choose **Edit a copy**. Share links work from the hosted editor (not `file://`); documents with embedded images make long links that some chat or email apps may cut off.
 - Starter templates for `SKILL.md`, GitHub Copilot instructions, `CLAUDE.md`, and low-level design documentation
 - A Mermaid diagram picker with Flowchart, Sequence, Class, State, Entity Relationship, and Gantt starters
 - Works without network access after its browser dependencies are available
@@ -46,7 +47,7 @@ Import this GitHub repository into Vercel. Vercel runs `npm run build`, creating
 
 ## Privacy
 
-The editor stores documents in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images). It does not include an account system, analytics, or a document-upload service.
+The editor stores documents in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images). It does not include an account system, analytics, or a document-upload service. A share link contains the document itself, so anyone who has the link can read it.
 
 ## Support the project
 
