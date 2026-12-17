@@ -25,8 +25,31 @@
     .template-control select { max-width:190px; border:1px solid #4b5563; border-radius:6px; padding:8px 28px 8px 9px; background:#1f2937; color:#fff; font:inherit; font-size:14px; cursor:pointer; }
     .template-control select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .toolbar { min-height:58px; display:flex; align-items:center; gap:10px; padding:10px 14px; flex-wrap:wrap; background:var(--toolbar); color:var(--toolbar-text); border-bottom:1px solid var(--border); }
-    .toolbar h1 { margin:0 auto 0 0; font-size:18px; font-weight:650; }
-    .toolbar .status { font-size:12px; color:#cbd5e1; }
+    .toolbar h1 { margin:0; font-size:18px; font-weight:650; }
+    .toolbar .status { margin-right:auto; font-size:12px; color:#cbd5e1; }
+    .doc-name { width:200px; min-width:0; border:1px solid #4b5563; border-radius:6px; padding:7px 9px; background:#1f2937; color:#fff; font:inherit; font-size:14px; }
+    .doc-name:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .library-dialog { width:min(560px, calc(100vw - 32px)); max-height:min(640px, calc(100vh - 32px)); padding:0; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 48px rgba(0,0,0,.3); }
+    .library-dialog::backdrop { background:rgba(15,23,42,.45); }
+    .library-header { display:flex; align-items:center; gap:8px; padding:14px 16px; border-bottom:1px solid var(--border); }
+    .library-header h2 { margin:0 auto 0 0; font-size:16px; }
+    .library-list { margin:0; padding:6px 0; list-style:none; overflow:auto; max-height:calc(min(640px, 100vh - 32px) - 64px); }
+    .library-item { display:flex; align-items:center; gap:8px; padding:10px 16px; }
+    .library-item + .library-item { border-top:1px solid var(--border); }
+    .library-item.current { background:var(--code-bg); }
+    .library-info { flex:1; min-width:0; display:flex; flex-direction:column; }
+    .library-info strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .library-info span { color:var(--muted); font-size:12px; }
+    .library-dialog button { padding:6px 10px; border-color:var(--border); background:var(--panel); color:var(--text); font-size:13px; }
+    .library-dialog button:hover { background:var(--code-bg); }
+    .library-dialog button:disabled { opacity:.5; cursor:default; }
+    .exit-preview { position:fixed; top:14px; right:18px; z-index:20; opacity:.3; transition:opacity .2s; }
+    .exit-preview:hover, .exit-preview:focus-visible { opacity:1; }
+    .exit-preview[hidden] { display:none; }
+    body.preview-mode .toolbar, body.preview-mode .pane:first-child, body.preview-mode .pane-header { display:none; }
+    body.preview-mode .workspace { grid-template-columns:1fr; grid-template-rows:1fr; }
+    body.preview-mode #preview { padding:56px max(24px, calc((100% - 820px) / 2)) 96px; font-size:17px; }
+    #preview:focus { outline:none; }
     .workspace { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; }
     .pane { min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--panel); }
     .pane:first-child { border-right:1px solid var(--border); }
@@ -64,7 +87,7 @@
     @page { margin:16mm; }
     @media print {
       html, body { height:auto; background:#fff; color:#111; overflow:visible; }
-      .toolbar, .pane:first-child, .pane-header { display:none !important; }
+      .toolbar, .pane:first-child, .pane-header, .exit-preview { display:none !important; }
       .workspace, .pane { display:block; min-height:0; background:#fff; }
       #preview { display:block; overflow:visible; padding:0; color:#111; }
       #preview a { color:#111; text-decoration:underline; }
@@ -77,7 +100,11 @@
 <body>
   <header class="toolbar">
     <h1>Markdown Editor</h1>
+    <input id="docName" class="doc-name" type="text" aria-label="Document name" maxlength="120" spellcheck="false">
     <span id="saveStatus" class="status" aria-live="polite">Saved locally</span>
+    <button id="libraryButton" type="button" title="Documents saved in this browser">Documents</button>
+    <button id="openButton" type="button" title="Open a Markdown file (Ctrl+O)">Open file</button>
+    <button id="saveAsButton" type="button" title="Save to a file on disk (Ctrl+S saves again)">Save as…</button>
     <div class="template-control">
       <label for="templateSelect">Template</label>
       <select id="templateSelect">
@@ -89,11 +116,11 @@
       </select>
       <button id="loadTemplateButton" type="button" disabled>Use</button>
     </div>
+    <button id="previewButton" type="button" title="Distraction-free preview (Esc to exit)">Full preview</button>
     <button id="themeButton" type="button">Dark mode</button>
     <button id="clearButton" type="button">Clear</button>
     <button id="pdfButton" type="button">Export PDF</button>
     <button id="docxButton" type="button">Export DOCX</button>
-    <button id="downloadButton" type="button">Download .md</button>
     <button id="copyButton" type="button">Copy HTML</button>
     <a class="github-star" href="https://github.com/vijayanandraj/offline-markdown-mermaid-editor" target="_blank" rel="noopener noreferrer" aria-label="Star Offline Markdown Mermaid Editor on GitHub">★ Star on GitHub</a>
   </header>
@@ -111,13 +138,28 @@
     </section>
     <section class="pane" aria-label="Rendered preview">
       <div class="pane-header"><span>Live preview</span><span>Sanitized HTML</span></div>
-      <article id="preview" aria-live="polite"></article>
+      <article id="preview" aria-live="polite" tabindex="-1"></article>
     </section>
   </main>
+  <button id="exitPreviewButton" class="exit-preview" type="button" hidden>Exit preview (Esc)</button>
+  <input id="fileInput" class="sr-only" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+  <dialog id="libraryDialog" class="library-dialog" aria-labelledby="libraryTitle">
+    <div class="library-header">
+      <h2 id="libraryTitle">Saved in this browser</h2>
+      <button id="newDocButton" type="button">New</button>
+      <button id="saveCopyButton" type="button">Save copy as…</button>
+      <button id="closeLibraryButton" type="button" aria-label="Close">✕</button>
+    </div>
+    <ul id="libraryList" class="library-list"></ul>
+  </dialog>
   <script>
   (() => {
     'use strict';
-    const STORAGE_KEY = 'offline-markdown-editor-content-v1';
+    const STORAGE_KEY = 'offline-markdown-editor-content-v1'; // legacy single-document key, migrated into the library
+    const LIBRARY_KEY = 'offline-markdown-editor-library-v1';
+    const CURRENT_KEY = 'offline-markdown-editor-current-v1';
+    const DOC_PREFIX = 'offline-markdown-editor-doc-v1:';
+    const MARKDOWN_FILE_TYPES = [{ description:'Markdown', accept:{ 'text/markdown':['.md', '.markdown'], 'text/plain':['.txt'] } }];
     const THEME_KEY = 'offline-markdown-editor-theme-v1';
     const DEFAULT_MARKDOWN = `# Markdown, diagrams, and ideas — in one place
 
@@ -274,22 +316,55 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     const loadTemplateButton = document.getElementById('loadTemplateButton');
     const mermaidButton = document.getElementById('mermaidButton');
     const mermaidMenu = document.getElementById('mermaidMenu');
+    const docName = document.getElementById('docName');
+    const fileInput = document.getElementById('fileInput');
+    const libraryDialog = document.getElementById('libraryDialog');
+    const libraryList = document.getElementById('libraryList');
+    const exitPreviewButton = document.getElementById('exitPreviewButton');
     let markdownRevision = 0, mermaidTimer = null, scrollFrame = null;
+    // library holds metadata only ({ id, name, updatedAt }); each document's content lives under DOC_PREFIX + id.
+    let library = [], currentId = null, lastSaved = null, fileHandle = null;
 
     function setSaveStatus(message) { saveStatus.textContent = message; }
     function configureMermaid() {
       if (!window.mermaid) return;
       mermaid.initialize({ startOnLoad:false, securityLevel:'strict', theme:document.body.classList.contains('dark') ? 'dark' : 'default', htmlLabels:false, flowchart:{ htmlLabels:false } });
     }
+    function readLibrary() { try { const list = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (_) { return []; } }
+    function writeLibrary() { localStorage.setItem(LIBRARY_KEY, JSON.stringify(library)); }
+    function currentEntry() { return library.find(doc => doc.id === currentId); }
+    function createDocument(name, content) {
+      const doc = { id:Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name:name.trim() || 'Untitled', updatedAt:Date.now() };
+      localStorage.setItem(DOC_PREFIX + doc.id, content); library.unshift(doc); writeLibrary(); return doc;
+    }
+    function openDocument(id) {
+      const doc = library.find(entry => entry.id === id); if (!doc) return;
+      currentId = id; fileHandle = null;
+      try { localStorage.setItem(CURRENT_KEY, id); editor.value = localStorage.getItem(DOC_PREFIX + id) ?? ''; } catch (_) { editor.value = ''; }
+      lastSaved = editor.value; docName.value = doc.name; editor.scrollTop = 0; renderMarkdown();
+    }
     function restoreState() {
-      try { editor.value = localStorage.getItem(STORAGE_KEY) || DEFAULT_MARKDOWN; }
-      catch (_) { editor.value = DEFAULT_MARKDOWN; setSaveStatus('Local storage is unavailable'); }
+      try {
+        library = readLibrary(); currentId = localStorage.getItem(CURRENT_KEY);
+        if (!library.length) { currentId = createDocument('Untitled', localStorage.getItem(STORAGE_KEY) || DEFAULT_MARKDOWN).id; localStorage.removeItem(STORAGE_KEY); }
+        if (!currentEntry()) currentId = library[0].id;
+        localStorage.setItem(CURRENT_KEY, currentId);
+        editor.value = localStorage.getItem(DOC_PREFIX + currentId) ?? ''; docName.value = currentEntry().name; lastSaved = editor.value;
+      } catch (_) { library = []; currentId = null; editor.value = DEFAULT_MARKDOWN; docName.value = 'Untitled'; setSaveStatus('Local storage is unavailable'); }
       try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.add('dark'); } catch (_) {}
       updateThemeButton(); configureMermaid();
     }
     function updateThemeButton() { themeButton.textContent = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode'; }
     function updateStats(markdown) { const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0; editorStatus.textContent = `${words} word${words === 1 ? '' : 's'} · ${markdown.length} characters`; }
-    function save(markdown) { try { localStorage.setItem(STORAGE_KEY, markdown); setSaveStatus('Saved locally'); } catch (_) { setSaveStatus('Preview updated — local storage limit reached'); } }
+    function save(markdown) {
+      const doc = currentEntry(); if (!doc || markdown === lastSaved) return;
+      try { localStorage.setItem(DOC_PREFIX + doc.id, markdown); doc.updatedAt = Date.now(); writeLibrary(); lastSaved = markdown; setSaveStatus('Saved locally'); }
+      catch (_) { setSaveStatus('Preview updated — local storage limit reached'); }
+    }
+    function renameDocument() {
+      const doc = currentEntry(); if (!doc) return;
+      doc.name = docName.value.trim() || 'Untitled'; try { writeLibrary(); } catch (_) {}
+    }
     function renderMarkdown() {
       const revision = ++markdownRevision, markdown = editor.value;
       if (!window.marked || !window.DOMPurify) { preview.textContent = 'Offline dependencies could not be loaded. Ensure the required files are present in ./vendor/.'; setSaveStatus('Dependencies unavailable'); return; }
@@ -367,7 +442,81 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       try { await navigator.clipboard.writeText(html); setSaveStatus('Rendered HTML copied'); }
       catch (_) { const temp = document.createElement('textarea'); temp.value = html; document.body.append(temp); temp.select(); document.execCommand('copy'); temp.remove(); setSaveStatus('Rendered HTML copied'); }
     }
-    function downloadMarkdown() { const blob = new Blob([editor.value], {type:'text/markdown;charset=utf-8'}), link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'document.md'; link.click(); URL.revokeObjectURL(link.href); setSaveStatus('Markdown downloaded'); }
+    function fileBaseName() { return (docName.value.trim() || 'document').replace(/[\\/:*?"<>|]+/g, '-'); }
+    function stripExtension(name) { return name.replace(/\.(md|markdown|txt)$/i, ''); }
+    function isMarkdownFile(file) { return /\.(md|markdown|txt)$/i.test(file.name) || file.type.startsWith('text/'); }
+    async function writeToHandle(handle) { const writable = await handle.createWritable(); await writable.write(editor.value); await writable.close(); }
+    async function saveAs() {
+      // The File System Access API (Chromium) lets later Ctrl+S saves overwrite the same file; other browsers fall back to a download.
+      if (window.showSaveFilePicker) {
+        try {
+          const handle = await window.showSaveFilePicker({ suggestedName:fileBaseName() + '.md', types:MARKDOWN_FILE_TYPES });
+          await writeToHandle(handle); fileHandle = handle;
+          docName.value = stripExtension(handle.name); renameDocument(); setSaveStatus(`Saved to ${handle.name}`);
+        } catch (error) { if (error.name !== 'AbortError') { console.error('Save error:', error); setSaveStatus('Could not save file'); } }
+        return;
+      }
+      const name = prompt('Save as file name:', fileBaseName() + '.md'); if (name === null) return;
+      const filename = /\.(md|markdown|txt)$/i.test(name.trim()) ? name.trim() : (name.trim() || 'document') + '.md';
+      downloadBlob(new Blob([editor.value], {type:'text/markdown;charset=utf-8'}), filename);
+      docName.value = stripExtension(filename); renameDocument(); setSaveStatus(`Downloaded ${filename}`);
+    }
+    async function saveFile() {
+      if (!fileHandle) return saveAs();
+      try { await writeToHandle(fileHandle); setSaveStatus(`Saved to ${fileHandle.name}`); }
+      catch (error) { console.error('Save error:', error); setSaveStatus('Could not save file'); }
+    }
+    function loadMarkdownText(filename, text, handle=null) {
+      // Opening a file adds it to the local library, so the previous document stays available under Documents.
+      try { openDocument(createDocument(stripExtension(filename), text).id); setSaveStatus(`Opened ${filename}`); }
+      catch (_) { currentId = null; editor.value = text; docName.value = stripExtension(filename); renderMarkdown(); setSaveStatus(`Opened ${filename} — not stored locally (storage full)`); }
+      fileHandle = handle;
+    }
+    async function openFile() {
+      if (!window.showOpenFilePicker) { fileInput.click(); return; }
+      try { const [handle] = await window.showOpenFilePicker({ types:MARKDOWN_FILE_TYPES }); const file = await handle.getFile(); loadMarkdownText(file.name, await file.text(), handle); }
+      catch (error) { if (error.name !== 'AbortError') { console.error('Open error:', error); setSaveStatus('Could not open file'); } }
+    }
+    function renderLibrary() {
+      const items = [...library].sort((a, b) => b.updatedAt - a.updatedAt).map(doc => {
+        const item = document.createElement('li'); item.className = 'library-item' + (doc.id === currentId ? ' current' : '');
+        const info = document.createElement('div'); info.className = 'library-info';
+        const name = document.createElement('strong'); name.textContent = doc.name; name.title = doc.name;
+        const meta = document.createElement('span'); meta.textContent = (doc.id === currentId ? 'Open now · ' : '') + 'Edited ' + new Date(doc.updatedAt).toLocaleString();
+        info.append(name, meta);
+        const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open'; open.dataset.open = doc.id; open.disabled = doc.id === currentId;
+        const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete'; remove.dataset.delete = doc.id;
+        item.append(info, open, remove); return item;
+      });
+      if (!items.length) { const empty = document.createElement('li'); empty.className = 'library-item'; empty.textContent = 'Local storage is unavailable in this browser.'; items.push(empty); }
+      libraryList.replaceChildren(...items);
+    }
+    function openLibrary() { closeMermaidMenu(); renderLibrary(); libraryDialog.showModal(); }
+    function deleteDocument(id) {
+      const doc = library.find(entry => entry.id === id);
+      if (!doc || !confirm(`Delete “${doc.name}” from this browser? This cannot be undone.`)) return;
+      try {
+        localStorage.removeItem(DOC_PREFIX + id); library = library.filter(entry => entry.id !== id);
+        if (!library.length) createDocument('Untitled', ''); else writeLibrary();
+        if (id === currentId) openDocument(library[0].id);
+        setSaveStatus(`Deleted “${doc.name}”`);
+      } catch (_) { setSaveStatus('Could not update local storage'); }
+      renderLibrary();
+    }
+    function newDocument() {
+      try { openDocument(createDocument('Untitled', '').id); setSaveStatus('New document'); libraryDialog.close(); editor.focus(); }
+      catch (_) { setSaveStatus('Could not create document — local storage is full'); }
+    }
+    function saveCopy() {
+      const name = prompt('Save a copy in this browser as:', `${docName.value.trim() || 'Untitled'} copy`); if (name === null) return;
+      try { openDocument(createDocument(name, editor.value).id); setSaveStatus(`Saved copy “${docName.value}”`); renderLibrary(); }
+      catch (_) { setSaveStatus('Could not save copy — local storage is full'); }
+    }
+    function setPreviewMode(on) {
+      document.body.classList.toggle('preview-mode', on); exitPreviewButton.hidden = !on;
+      if (on) { closeMermaidMenu(); document.documentElement.requestFullscreen?.().catch(() => {}); preview.focus(); }
+      else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); syncPreviewScroll(); }
+    }
     function exportPdf() { setSaveStatus('Choose “Save as PDF” in the print dialog'); window.print(); }
     function downloadBlob(blob, filename) { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = filename; link.click(); URL.revokeObjectURL(link.href); }
     function paragraphFrom(element, options={}) {
@@ -438,11 +587,8 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       finally { docxButton.disabled = false; }
     }
     function clearDocument() {
-      if (!confirm('Clear the editor and remove the locally saved document?')) return;
-      editor.value = '';
-      try { localStorage.removeItem(STORAGE_KEY); setSaveStatus('Document cleared'); }
-      catch (_) { setSaveStatus('Editor cleared'); }
-      renderMarkdown(); editor.focus();
+      if (!confirm('Clear the contents of the current document?')) return;
+      editor.value = ''; renderMarkdown(); setSaveStatus('Document cleared'); editor.focus();
     }
     document.querySelector('.format-toolbar').addEventListener('click', event => {
       const mermaidTemplate = event.target.closest('button')?.dataset.mermaidTemplate;
@@ -456,11 +602,38 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     templateSelect.addEventListener('change', () => { loadTemplateButton.disabled = !templateSelect.value; });
     loadTemplateButton.addEventListener('click', loadTemplate);
     document.addEventListener('click', event => { if (!event.target.closest('.mermaid-picker')) closeMermaidMenu(); });
-    document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMermaidMenu(); });
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') { closeMermaidMenu(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }
+      if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveFile(); }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o') { event.preventDefault(); openFile(); }
+    });
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('preview-mode')) setPreviewMode(false); });
+    docName.addEventListener('input', renameDocument);
+    docName.addEventListener('blur', () => { if (!docName.value.trim()) docName.value = 'Untitled'; });
+    fileInput.addEventListener('change', async () => { const file = fileInput.files[0]; fileInput.value = ''; if (!file) return; try { loadMarkdownText(file.name, await file.text()); } catch (_) { setSaveStatus('Could not read file'); } });
+    editor.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); });
+    editor.addEventListener('drop', async event => {
+      const file = event.dataTransfer.files[0]; if (!file || !isMarkdownFile(file)) return;
+      event.preventDefault(); try { loadMarkdownText(file.name, await file.text()); } catch (_) { setSaveStatus('Could not read file'); }
+    });
+    libraryList.addEventListener('click', event => {
+      const button = event.target.closest('button'); if (!button) return;
+      if (button.dataset.open) { openDocument(button.dataset.open); libraryDialog.close(); setSaveStatus(`Opened “${docName.value}”`); }
+      if (button.dataset.delete) deleteDocument(button.dataset.delete);
+    });
+    libraryDialog.addEventListener('click', event => { if (event.target === libraryDialog) libraryDialog.close(); });
+    document.getElementById('libraryButton').addEventListener('click', openLibrary);
+    document.getElementById('newDocButton').addEventListener('click', newDocument);
+    document.getElementById('saveCopyButton').addEventListener('click', saveCopy);
+    document.getElementById('closeLibraryButton').addEventListener('click', () => libraryDialog.close());
+    document.getElementById('openButton').addEventListener('click', openFile);
+    document.getElementById('saveAsButton').addEventListener('click', saveAs);
+    document.getElementById('previewButton').addEventListener('click', () => setPreviewMode(true));
+    exitPreviewButton.addEventListener('click', () => setPreviewMode(false));
     editor.addEventListener('input', renderMarkdown); editor.addEventListener('scroll', syncPreviewScroll, {passive:true});
     editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
     themeButton.addEventListener('click', () => { const dark = document.body.classList.toggle('dark'); try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {} updateThemeButton(); configureMermaid(); renderMarkdown(); });
-    document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('downloadButton').addEventListener('click', downloadMarkdown); document.getElementById('copyButton').addEventListener('click', copyHtml);
+    document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('copyButton').addEventListener('click', copyHtml);
     restoreState(); renderMarkdown();
   })();
   </script>

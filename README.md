@@ -7,7 +7,10 @@ A free, local-first Markdown editor with live preview and Mermaid diagram suppor
 - Side-by-side Markdown source and sanitized live preview
 - Mermaid fenced blocks rendered locally
 - Local image embedding as Base64, plus image URLs and relative paths
-- Formatting toolbar, dark mode, local autosave, Markdown download, PDF/DOCX export, HTML copy, and scroll sync
+- Formatting toolbar, dark mode, PDF/DOCX export, HTML copy, and scroll sync
+- A local document library: every document autosaves in the browser and can be reopened, copied, or deleted from **Documents**
+- **Open file** (Ctrl+O, or drop a `.md` file on the editor) and **Save as…** (Ctrl+S saves again to the same file in Chromium browsers; other browsers download the file)
+- **Full preview** for distraction-free, full-screen reading (Esc to exit)
 - Starter templates for `SKILL.md`, GitHub Copilot instructions, `CLAUDE.md`, and low-level design documentation
 - A Mermaid diagram picker with Flowchart, Sequence, Class, State, Entity Relationship, and Gantt starters
 - Works without network access after its browser dependencies are available
@@ -43,7 +46,7 @@ Import this GitHub repository into Vercel. Vercel runs `npm run build`, creating
 
 ## Privacy
 
-The editor stores drafts in the browser's local storage. It does not include an account system, analytics, or a document-upload service.
+The editor stores documents in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images). It does not include an account system, analytics, or a document-upload service.
 
 ## Support the project
 
