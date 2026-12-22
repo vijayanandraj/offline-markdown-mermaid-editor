@@ -8,12 +8,21 @@
   <script src="./vendor/purify.min.js"></script>
   <script src="./vendor/mermaid.min.js"></script>
   <script src="./vendor/docx.iife.js"></script>
+  <script src="./vendor/katex/katex.min.js"></script>
   <script src="./assets/icons.js"></script>
   <script src="./assets/dialogs.js"></script>
   <script src="./assets/desktop.js"></script>
   <script src="./assets/diagram-models.js"></script>
   <script src="./assets/diagram-studio.js"></script>
+  <script src="./assets/math.js"></script>
+  <script src="./assets/math-editor.js"></script>
+  <script src="./assets/tables.js"></script>
+  <script src="./assets/table-editor.js"></script>
+  <script src="./assets/docx-export.js"></script>
+  <link rel="stylesheet" href="./vendor/katex/katex.min.css">
   <link rel="stylesheet" href="./assets/diagram-studio.css">
+  <link rel="stylesheet" href="./assets/math.css">
+  <link rel="stylesheet" href="./assets/table-editor.css">
   <style>
     :root { --bg:#f4f6f8; --panel:#fff; --text:#1f2937; --muted:#6b7280; --border:#d1d5db; --accent:#2563eb; --toolbar:#111827; --toolbar-text:#f9fafb; --code-bg:#f3f4f6; --format-toolbar:#f8fafc; --error:#b91c1c; }
     body.dark { --bg:#111827; --panel:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --border:#374151; --accent:#60a5fa; --toolbar:#030712; --toolbar-text:#f9fafb; --code-bg:#111827; --format-toolbar:#18202f; --error:#fca5a5; }
@@ -125,7 +134,7 @@
       #preview pre, #preview code, #preview th { background:#f3f4f6; color:#111; }
       #preview .mermaid { break-inside:avoid; }
     }
-    @media (max-width:1500px) { .toolbar .compact { padding:8px; font-size:0; gap:0; } .doc-name { width:160px; } }
+    @media (max-width:1500px) { .format-toolbar .picker > button { font-size:0; gap:0; } .toolbar .compact { padding:8px; font-size:0; gap:0; } .doc-name { width:160px; } }
     @media (max-width:800px) { body { overflow:auto; } .toolbar h1 { width:100%; } .toolbar-group { flex-wrap:wrap; } .workspace { min-height:calc(100vh - 120px); grid-template-columns:1fr; grid-template-rows:minmax(420px,1fr) minmax(420px,1fr); } .pane:first-child { border-right:0; border-bottom:1px solid var(--border); } }
   </style>
 </head>
@@ -143,6 +152,7 @@
           <button type="button" data-document-template="skill" data-icon="skill">Agent skill (SKILL.md)</button>
           <button type="button" data-document-template="copilot" data-icon="copilot">GitHub Copilot instructions</button>
           <button type="button" data-document-template="claude" data-icon="claude">Claude project instructions</button>
+          <button type="button" data-document-template="exam" data-icon="exam">Maths exam paper</button>
           <button type="button" data-document-template="lld" data-icon="blueprint">Low-level design document</button>
         </div></div>
     </div>
@@ -167,8 +177,16 @@
         <button type="button" data-action="h1" data-icon="h1" data-icon-size="17" title="Heading 1" aria-label="Heading 1"></button><button type="button" data-action="h2" data-icon="h2" data-icon-size="17" title="Heading 2" aria-label="Heading 2"></button><button type="button" data-action="h3" data-icon="h3" data-icon-size="17" title="Heading 3" aria-label="Heading 3"></button><span class="separator"></span>
         <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
         <button type="button" data-action="quote" data-icon="quote" data-icon-size="17" title="Block quote" aria-label="Block quote"></button><button type="button" data-action="bullets" data-icon="bullets" data-icon-size="17" title="Bullet list" aria-label="Bullet list"></button><button type="button" data-action="numbered" data-icon="numbered" data-icon-size="17" title="Numbered list" aria-label="Numbered list"></button><button type="button" data-action="link" data-icon="link" data-icon-size="17" title="Insert link" aria-label="Insert link"></button><span class="separator"></span>
-        <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table" aria-label="Table"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
-        <div class="picker"><button id="mermaidButton" type="button" data-action="mermaid" data-icon="diagram" data-icon-size="17" title="Design a diagram" aria-expanded="false" aria-controls="mermaidMenu">Diagram</button><div id="mermaidMenu" class="menu mermaid-menu" role="group" aria-label="Diagrams" hidden>
+        <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table editor" aria-label="Table editor"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
+        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths and exam papers" aria-label="Maths and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths and exam papers" hidden>
+          <button id="editFormulaButton" type="button" data-icon="wand" hidden>Edit formula at cursor</button>
+          <button type="button" data-math="formula" data-icon="math" title="Formula editor (Ctrl+M)">Formula editor…</button>
+          <p>For exam papers</p>
+          <button type="button" data-math="marks" data-icon="marks">Marks</button>
+          <button type="button" data-math="space" data-icon="space">Working space</button>
+          <button type="button" data-math="page" data-icon="page">Page break</button>
+        </div></div>
+        <div class="picker"><button id="mermaidButton" type="button" data-action="mermaid" data-icon="diagram" data-icon-size="17" title="Design a diagram" aria-label="Design a diagram" aria-expanded="false" aria-controls="mermaidMenu">Diagram</button><div id="mermaidMenu" class="menu mermaid-menu" role="group" aria-label="Diagrams" hidden>
           <button id="editHereButton" class="wide" type="button" data-icon="wand" hidden>Edit diagram at cursor</button>
           <p class="wide">Design visually, or insert code</p>
           <button type="button" data-mermaid-design="flowchart" data-icon="flowchart" title="Design a flowchart diagram">Flowchart</button><button type="button" data-mermaid-template="flowchart" data-icon="code" title="Insert flowchart starter code" aria-label="Insert flowchart starter code"></button>
@@ -315,6 +333,68 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         '## Avoid', '',
         '- [Document project-specific unsafe or unwanted changes.]'
       ].join('\n') },
+      exam: { name:'Maths exam paper', markdown:String.raw`# [School name]
+
+## [Subject] — [Paper title]
+
+| | |
+| --- | --- |
+| **Name:** | **Class:** |
+| **Date:** | **Time allowed:** 1 hour |
+
+**Total: 21 marks**
+
+- Answer **all** questions and show your working.
+- Calculators are not allowed in Section A.
+
+---
+
+## Section A
+
+1. Simplify $\dfrac{3x^2 + 6x}{3x}$. [2 marks]
+
+   \vspace{2cm}
+
+2. Solve the simultaneous equations [4 marks]
+
+   $$
+   \begin{cases} 2x + y = 7 \\ x - y = 2 \end{cases}
+   $$
+
+   \vspace{3cm}
+
+3. The function $f$ is given by $f(x) = x^2 - 4x + 3$.
+
+   1. Factorise $f(x)$. [2 marks]
+   2. Write down the roots of $f(x) = 0$. [1 mark]
+   3. Find the coordinates of the turning point. [3 marks]
+
+   \vspace{4cm}
+
+\newpage
+
+## Section B
+
+4. Evaluate $\displaystyle\int_0^2 (3x^2 + 1)\,dx$. [4 marks]
+
+   \vspace{4cm}
+
+5. In triangle $ABC$, $AB = 7\text{ cm}$, $AC = 9\text{ cm}$ and $\angle BAC = 60^\circ$. Find the exact length of $BC$. [5 marks]
+
+   \vspace{5cm}
+
+\newpage
+
+## Answers
+
+1. $x + 2$
+2. $x = 3,\ y = 1$
+3. Turning point and roots
+   1. $(x - 1)(x - 3)$
+   2. $x = 1$ and $x = 3$
+   3. $(2, -1)$
+4. $\left[x^3 + x\right]_0^2 = 10$
+5. $BC^2 = 7^2 + 9^2 - 2(7)(9)\cos 60^\circ = 67$, so $BC = \sqrt{67}\text{ cm}$` },
       lld: { name:'Low-level design document', markdown:[
         '# [Feature name] — Low-level design', '',
         '## Goal', '',
@@ -364,6 +444,9 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     const themeButton = document.getElementById('themeButton');
     const imageInput = document.getElementById('imageInput');
     const docxButton = document.getElementById('docxButton');
+    const mathButton = document.getElementById('mathButton');
+    const mathMenu = document.getElementById('mathMenu');
+    const editFormulaButton = document.getElementById('editFormulaButton');
     const templateButton = document.getElementById('templateButton');
     const templateMenu = document.getElementById('templateMenu');
     const editHereButton = document.getElementById('editHereButton');
@@ -421,7 +504,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       const dark = document.body.classList.contains('dark'), label = dark ? 'Light mode' : 'Dark mode';
       themeButton.textContent = label; themeButton.title = label; themeButton.setAttribute('aria-label', label); Icons.set(themeButton, dark ? 'sun' : 'moon'); desktop?.setTheme(dark ? 'dark' : 'light');
     }
-    function updateStats(markdown) { const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0; editorStatus.textContent = `${words} word${words === 1 ? '' : 's'} · ${markdown.length} characters`; }
+    function updateStats(markdown) { const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0; const marks = [...preview.querySelectorAll('.marks')].reduce((sum, mark) => sum + parseFloat(mark.textContent.slice(1)), 0); editorStatus.textContent = `${words} word${words === 1 ? '' : 's'} · ${markdown.length} characters${marks ? ` · ${marks} mark${marks === 1 ? '' : 's'}` : ''}`; }
     function save(markdown) {
       const doc = currentEntry(); if (!doc || markdown === lastSaved) return;
       try { localStorage.setItem(DOC_PREFIX + doc.id, markdown); doc.updatedAt = Date.now(); writeLibrary(); lastSaved = markdown; const link = fileLinks.get(currentId); setSaveStatus(isUnsaved(link, markdown) ? `Edited — Ctrl+S saves to ${link.name}` : 'Saved locally'); }
@@ -431,12 +514,15 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       const doc = currentEntry(); if (!doc) return;
       doc.name = docName.value.trim() || 'Untitled'; try { writeLibrary(); } catch (_) {} updateTitle();
     }
+    /* The one way Markdown becomes HTML here: parsed, sanitized, then formulas drawn. */
+    function renderInto(element, markdown, inline=false) {
+      element.innerHTML = DOMPurify.sanitize(inline ? marked.parseInline(markdown, { gfm:true, breaks:true }) : marked.parse(markdown, { gfm:true, breaks:true }), { ADD_DATA_URI_TAGS:['img'] }); MathText.render(element);
+    }
     function renderMarkdown() {
       const revision = ++markdownRevision, markdown = editor.value;
       if (!window.marked || !window.DOMPurify) { preview.textContent = 'Offline dependencies could not be loaded. Ensure the required files are present in ./vendor/.'; setSaveStatus('Dependencies unavailable'); return; }
       try {
-        const parsed = marked.parse(markdown, { gfm:true, breaks:true });
-        preview.innerHTML = DOMPurify.sanitize(parsed, { ADD_DATA_URI_TAGS:['img'] });
+        renderInto(preview, markdown);
       } catch (error) { preview.textContent = `Markdown rendering error: ${error.message}`; }
       updateStats(markdown); save(markdown); updateTitle(); hideDiagramButton(); scheduleMermaid(revision);
     }
@@ -469,17 +555,66 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     async function insertLink() { const label = selectedText('link text'); const url = await Ask.text('Link URL', 'https://', 'Insert'); if (url !== null) replaceSelection(`[${label}](${url || 'https://example.com'})`); }
     async function insertImagePath() { const source = await Ask.text('Image URL or relative path', 'images/photo.png', 'Insert'); if (source !== null && source.trim()) replaceSelection(`![${selectedText('image description')}](${source.trim()})`); }
     function insertCodeBlock() { replaceSelection(`\n\`\`\`\n${selectedText('code here')}\n\`\`\`\n`); }
-    function insertTable() { replaceSelection(`\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n`); }
+    /* ---- Tables ---- */
+    function editTable(table) {
+      TableEditor.open({ source:table.source, onApply:text => { editor.setRangeText(text.split('\n').join('\n' + table.indent), table.start, table.end, 'end'); refreshEditor(); setSaveStatus('Table updated'); } });
+    }
+    /* Opens the table the cursor is in, or starts a new one. */
+    function insertTable() {
+      const start = editor.selectionStart, here = MarkdownTables.find(editor.value).find(table => start >= table.start && start <= table.end); if (here) { editTable(here); return; }
+      TableEditor.open({ onApply:text => { editor.setSelectionRange(start, start); const indent = listIndent(); insertBlock(text.split('\n').join('\n' + indent), indent); setSaveStatus('Table inserted'); } });
+    }
+    function editPreviewTable(element) {
+      // The right source is the one that draws the same cells; position in the page only decides between identical tables.
+      const index = [...preview.querySelectorAll('table')].indexOf(element), tables = MarkdownTables.find(editor.value), cells = table => [...table.rows].map(row => [...row.cells].map(cell => cell.textContent).join('\t')).join('\n'), wanted = cells(element);
+      const same = table => { if (!table) return false; const trial = document.createElement('div'); renderInto(trial, table.source); const drawn = trial.querySelector('table'); return !!drawn && cells(drawn) === wanted; };
+      const table = same(tables[index]) ? tables[index] : tables.find(same); if (table) editTable(table); else setSaveStatus('Edit this table in the Markdown source');
+    }
     function insertMermaidTemplate(type) {
       const source = MERMAID_TEMPLATES[type] || MERMAID_TEMPLATES.flowchart;
       const fence = String.fromCharCode(96).repeat(3);
       replaceSelection('\n' + fence + 'mermaid\n' + selectedText(source) + '\n' + fence + '\n');
     }
-    const menus = [[mermaidButton, mermaidMenu], [templateButton, templateMenu]];
+    const menus = [[mermaidButton, mermaidMenu], [mathButton, mathMenu], [templateButton, templateMenu]];
     function closeMenus() { for (const [button, menu] of menus) { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); } }
     function toggleMenu(button, menu) {
       const open = menu.hidden; closeMenus(); menu.hidden = !open; button.setAttribute('aria-expanded', String(open));
       if (open && menu === mermaidMenu) editHereButton.hidden = !diagramAtCursor();
+      if (open && menu === mathMenu) editFormulaButton.hidden = !formulaAtCursor();
+    }
+    /* ---- Formulas ---- */
+    function formulaAtCursor() { const at = editor.selectionStart; return MathText.find(editor.value).find(formula => at >= formula.start && at <= formula.end); }
+    function displayFormula(tex, indent='') { return ['$$', ...tex.split('\n'), '$$'].join('\n' + indent); }
+    function editFormula(formula) {
+      MathEditor.open({ tex:formula.tex, display:formula.display, isNew:false, onApply:({ tex, display }) => {
+        let text = display ? formula.fence && formula.display ? [formula.fence + 'math', ...tex.split('\n'), formula.fence].join('\n' + formula.indent) : displayFormula(tex, formula.indent) : `$${tex.replace(/\n/g, ' ')}$`;
+        // Keep a one-line $$formula$$ on one line unless it was given line breaks.
+        if (display && formula.display && formula.raw && !formula.raw.includes('\n') && !tex.includes('\n')) text = `$$${tex}$$`;
+        editor.setRangeText(text, formula.start, formula.end, 'end'); refreshEditor(); setSaveStatus('Formula updated');
+      } });
+    }
+    function newFormula() {
+      const here = formulaAtCursor(); if (here) { editFormula(here); return; } const start = editor.selectionStart, end = editor.selectionEnd;
+      MathEditor.open({ tex:editor.value.slice(start, end).trim(), onApply:({ tex, display }) => {
+        editor.setSelectionRange(start, end); const indent = listIndent();
+        if (display) insertBlock(displayFormula(tex, indent), indent); else replaceSelection(`$${tex.replace(/\n/g, ' ')}$`); setSaveStatus('Formula inserted');
+      } });
+    }
+    /* The spaces that keep a new line inside the list item at the cursor. */
+    function listIndent() { return /[^\n]*$/.exec(editor.value.slice(0, editor.selectionStart))[0].match(/^\s*(?:\d+[.)] +|[-*+] +)?/)[0].replace(/\S/g, ' '); }
+    /* Puts text on lines of its own, indented to stay inside the list item the cursor is in. */
+    function insertBlock(text, indent) {
+      const before = editor.value.slice(0, editor.selectionStart), after = editor.value.slice(editor.selectionEnd), line = /[^\n]*$/.exec(before)[0];
+      replaceSelection((line.trim() ? '\n\n' + indent : indent.slice(line.length)) + text + (after.startsWith('\n\n') || !after ? '\n' : after.startsWith('\n') ? '\n' : '\n\n' + indent));
+    }
+    function insertExamPiece(kind) {
+      const indent = listIndent();
+      if (kind === 'marks') { const before = editor.value[editor.selectionStart - 1]; replaceSelection((before && !/\s/.test(before) ? ' ' : '') + '[2 marks]'); const end = editor.selectionEnd; editor.setSelectionRange(end - 8, end - 7); }
+      else if (kind === 'space') insertBlock('\\vspace{3cm}', indent); else insertBlock('\\newpage', '');
+    }
+    function editPreviewFormula(element) {
+      const formulas = MathText.find(editor.value), same = formula => formula?.tex === element.dataset.tex, index = [...preview.querySelectorAll('.math')].indexOf(element);
+      const formula = same(formulas[index]) ? formulas[index] : formulas.find(same); if (formula) editFormula(formula); else setSaveStatus('Edit this formula in the Markdown source');
     }
     function diagramAtCursor() { const at = editor.selectionStart; return DiagramModels.findBlocks(editor.value).find(block => at >= block.start && at <= block.end); }
     /* Opens the studio on an existing ```mermaid block and writes the result back in its place. */
@@ -500,7 +635,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     }
     function hideDiagramButton() { hoveredDiagram = null; diagramEditButton.hidden = true; }
     function showDiagramButton(element) {
-      if (hoveredDiagram === element) return; hoveredDiagram = element; diagramEditButton.hidden = false;
+      if (hoveredDiagram === element) return; hoveredDiagram = element; diagramEditButton.hidden = false; diagramEditButton.lastChild.textContent = element.matches('table') ? 'Edit table' : 'Edit diagram';
       const pane = preview.parentElement.getBoundingClientRect(), box = element.getBoundingClientRect(), area = preview.getBoundingClientRect();
       diagramEditButton.style.top = Math.max(box.top, area.top) - pane.top + 8 + 'px'; diagramEditButton.style.right = pane.right - Math.min(box.right, area.right) + 14 + 'px';
     }
@@ -520,7 +655,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       try { await navigator.clipboard.writeText(text); }
       catch (_) { const temp = document.createElement('textarea'); temp.value = text; document.body.append(temp); temp.select(); document.execCommand('copy'); temp.remove(); }
     }
-    async function copyHtml() { await copyText(preview.innerHTML); setSaveStatus('Rendered HTML copied'); }
+    async function copyHtml() { await copyText(MathText.plainHtml(preview)); setSaveStatus('Rendered HTML copied'); }
     function toBase64Url(bytes) {
       let binary = ''; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -636,7 +771,8 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       catch (error) { console.error('Open error:', error); }
     }
     async function mayClose() {
-      if (DiagramStudio.isOpen && !await Ask.confirm('Close with the diagram studio open?', 'Changes to this diagram have not been added to the document.', 'Close anyway', true)) return false;
+      const open = DiagramStudio.isOpen ? 'diagram' : TableEditor.isOpen ? 'table' : document.querySelector('.math-dialog[open]') ? 'formula' : null;
+      if (open && !await Ask.confirm(`Close while editing a ${open}?`, `Changes to this ${open} have not been added to the document.`, 'Close anyway', true)) return false;
       const unsaved = [...fileLinks].filter(([id, link]) => isUnsaved(link, documentText(id))); if (!unsaved.length) return true;
       const names = unsaved.map(([, link]) => link.name).join(', ');
       const answer = await Ask.choice(`Save changes to ${names}?`, 'Your edits stay under Documents either way, but the file on disk only changes if you save.', [{ label:'Cancel', value:null }, { label:"Don't save", value:'skip' }, { label:'Save', value:'save', style:'primary' }]);
@@ -688,16 +824,6 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     function downloadBlob(blob, filename) { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = filename; link.click(); URL.revokeObjectURL(link.href); }
     /* Resolves to false when the user cancels the Windows save dialog. */
     async function saveBlob(blob, filename) { if (desktop) return (await desktop.exportBlob(blob, filename)) !== null; downloadBlob(blob, filename); return true; }
-    function paragraphFrom(element, options={}) {
-      return new docx.Paragraph({ children:[new docx.TextRun({ text:element.innerText || element.textContent || '' })], ...options });
-    }
-    function documentTable(table) {
-      const rows = Array.from(table.rows).map((row, rowIndex) => new docx.TableRow({ children:Array.from(row.cells).map(cell => new docx.TableCell({
-        children:[paragraphFrom(cell, { spacing:{after:0} })],
-        shading:rowIndex === 0 ? { fill:'E5E7EB' } : undefined
-      })) }));
-      return new docx.Table({ rows, width:{ size:100, type:docx.WidthType.PERCENTAGE } });
-    }
     async function imageRunFromUrl(source, width=600, height=360) {
       const response = await fetch(source);
       const data = await response.arrayBuffer();
@@ -720,37 +846,11 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         return imageRunFromUrl(canvas.toDataURL('image/png'), width, height);
       } finally { URL.revokeObjectURL(objectUrl); }
     }
-    async function previewToDocxChildren() {
-      const children = [];
-      for (const element of preview.children) {
-        const tag = element.tagName.toLowerCase();
-        if (/^h[1-6]$/.test(tag)) { children.push(paragraphFrom(element, { heading:docx.HeadingLevel[`HEADING_${tag.slice(1)}`] })); continue; }
-        if (tag === 'table') { children.push(documentTable(element)); continue; }
-        if (tag === 'ul' || tag === 'ol') { Array.from(element.children).forEach((item, index) => children.push(paragraphFrom(item, { text:undefined, children:[new docx.TextRun({ text:`${tag === 'ol' ? `${index + 1}.` : '•'} ${item.innerText}` })] }))); continue; }
-        if (tag === 'pre') { children.push(new docx.Paragraph({ children:[new docx.TextRun({ text:element.innerText, font:'Courier New' })], shading:{ fill:'F3F4F6' } })); continue; }
-        if (tag === 'hr') { children.push(new docx.Paragraph({ text:'' })); continue; }
-        // Mermaid replaces the original .mermaid class with a generated id after rendering.
-        // Detect its SVG instead, so exported DOCX files contain the diagram as an image.
-        if (element.matches('svg') || element.querySelector('svg')) {
-          try { const image = await mermaidImageRun(element); if (image) children.push(new docx.Paragraph({ children:[image], alignment:docx.AlignmentType.CENTER })); else children.push(paragraphFrom(element)); }
-          catch (error) { console.warn('Could not embed Mermaid diagram in DOCX:', error); children.push(paragraphFrom(element)); }
-          continue;
-        }
-        const image = element.querySelector('img');
-        if (image && element.children.length === 1) {
-          try { children.push(new docx.Paragraph({ children:[await imageRunFromUrl(image.src, Math.min(600, image.naturalWidth || 600), Math.round(Math.min(600, image.naturalWidth || 600) * ((image.naturalHeight || 360) / (image.naturalWidth || 600))))] })); }
-          catch (_) { children.push(paragraphFrom(element)); }
-          continue;
-        }
-        children.push(paragraphFrom(element, tag === 'blockquote' ? { indent:{ left:720 } } : {}));
-      }
-      return children;
-    }
     async function exportDocx() {
       if (!window.docx) { setSaveStatus('DOCX support could not be loaded'); return; }
       docxButton.disabled = true; setSaveStatus('Preparing DOCX…');
       try {
-        const documentFile = new docx.Document({ sections:[{ children:await previewToDocxChildren() }] });
+        const documentFile = await DocxExport.build(preview, { imageRun:imageRunFromUrl, diagramRun:async holder => { const run = await mermaidImageRun(holder); if (!run) throw new Error('No diagram'); return run; } });
         const saved = await saveBlob(await docx.Packer.toBlob(documentFile), fileBaseName() + '.docx'); setSaveStatus(saved ? 'DOCX saved' : 'DOCX export cancelled');
       } catch (error) { console.error('DOCX export error:', error); setSaveStatus('Could not export DOCX'); }
       finally { docxButton.disabled = false; }
@@ -763,7 +863,10 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       const { mermaidTemplate, mermaidDesign } = event.target.closest('button')?.dataset || {};
       if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
       if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
-      const action = event.target.closest('button')?.dataset.action; if (!action) return;
+      const { action, math } = event.target.closest('button')?.dataset || {};
+      if (math) { closeMenus(); if (math === 'formula') newFormula(); else insertExamPiece(math); return; }
+      if (!action) return;
+      if (action === 'math') { toggleMenu(mathButton, mathMenu); return; }
       if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }
       const actions = { h1:()=>heading(1), h2:()=>heading(2), h3:()=>heading(3), bold:()=>wrap('**'), italic:()=>wrap('*'), strike:()=>wrap('~~'), inlineCode:()=>wrap('`'), quote:()=>prefixLines('> ','Quote'), bullets:()=>prefixLines('- ','Item'), numbered:numberedList, link:insertLink, imageFile:()=>imageInput.click(), imagePath:insertImagePath, codeBlock:insertCodeBlock, table:insertTable, hr:insertHr };
       actions[action]();
@@ -771,13 +874,14 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     imageInput.addEventListener('change', () => { const file = imageInput.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { replaceSelection(`![${file.name}](${reader.result})`); setSaveStatus('Image embedded as Base64'); }; reader.onerror = () => setSaveStatus('Could not read image'); reader.readAsDataURL(file); imageInput.value = ''; });
     templateButton.addEventListener('click', () => toggleMenu(templateButton, templateMenu));
     templateMenu.addEventListener('click', event => { const id = event.target.closest('button')?.dataset.documentTemplate; if (id) { closeMenus(); loadTemplate(id); } });
+    editFormulaButton.addEventListener('click', () => { closeMenus(); const formula = formulaAtCursor(); if (formula) editFormula(formula); });
     editHereButton.addEventListener('click', () => { closeMenus(); const block = diagramAtCursor(); if (block) editDiagram(block); });
     document.addEventListener('click', event => { if (!event.target.closest('.picker')) closeMenus(); });
-    preview.addEventListener('pointerover', event => { const element = event.target.closest('.mermaid, .mermaid-error'); if (element && diagramSources.has(element)) showDiagramButton(element); else hideDiagramButton(); });
+    preview.addEventListener('pointerover', event => { const element = event.target.closest('.mermaid, .mermaid-error, table'); if (element && (diagramSources.has(element) || element.matches('table'))) showDiagramButton(element); else hideDiagramButton(); });
     preview.addEventListener('scroll', hideDiagramButton, { passive:true });
     preview.parentElement.addEventListener('pointerleave', hideDiagramButton);
-    preview.addEventListener('dblclick', event => { const element = event.target.closest('.mermaid, .mermaid-error'); if (element && !document.body.matches('.preview-mode, .shared-view')) editPreviewDiagram(element); });
-    diagramEditButton.addEventListener('click', () => { if (hoveredDiagram) editPreviewDiagram(hoveredDiagram); });
+    preview.addEventListener('dblclick', event => { const formula = event.target.closest('.math'); if (formula && !document.body.matches('.preview-mode, .shared-view')) { getSelection().removeAllRanges(); editPreviewFormula(formula); return; } const table = event.target.closest('table'); if (table && !document.body.matches('.preview-mode, .shared-view')) { getSelection().removeAllRanges(); editPreviewTable(table); return; } const element = event.target.closest('.mermaid, .mermaid-error'); if (element && !document.body.matches('.preview-mode, .shared-view')) editPreviewDiagram(element); });
+    diagramEditButton.addEventListener('click', () => { if (hoveredDiagram?.matches('table')) editPreviewTable(hoveredDiagram); else if (hoveredDiagram) editPreviewDiagram(hoveredDiagram); });
     document.addEventListener('keydown', event => {
       if (document.querySelector('dialog[open]')) { if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) event.preventDefault(); return; }
       if (event.key === 'Escape') { closeMenus(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }
@@ -811,7 +915,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     document.getElementById('previewButton').addEventListener('click', () => setPreviewMode(true));
     exitPreviewButton.addEventListener('click', () => setPreviewMode(false));
     editor.addEventListener('input', renderMarkdown); editor.addEventListener('scroll', syncPreviewScroll, {passive:true});
-    editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
+    editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm') { event.preventDefault(); newFormula(); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
     themeButton.addEventListener('click', () => { const dark = document.body.classList.toggle('dark'); try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {} updateThemeButton(); configureMermaid(); renderMarkdown(); });
     document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('copyButton').addEventListener('click', copyHtml);
     if (desktop) {
@@ -822,7 +926,8 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         if (/^(https?|mailto):/i.test(link.getAttribute('href'))) desktop.openExternal(link.href).catch(() => setSaveStatus('Could not open that link')); else setSaveStatus('Links to local files cannot be opened from the preview');
       });
     }
-    Icons.apply(); DiagramStudio.configure({ saveBlob });
+    window.marked?.use(MathText.extension);
+    Icons.apply(); DiagramStudio.configure({ saveBlob }); TableEditor.configure({ renderCell:(element, text) => renderInto(element, text, true) });
     if (location.hash.startsWith(SHARE_PREFIX)) openSharedView(location.hash.slice(SHARE_PREFIX.length));
     else { restoreState(); renderMarkdown(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); }
   })();

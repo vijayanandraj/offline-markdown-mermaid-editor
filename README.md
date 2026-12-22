@@ -16,8 +16,10 @@ A free, local-first Markdown editor with live preview and Mermaid diagram suppor
 - **Open file** (Ctrl+O, or drop a `.md` file on the editor) and **Save as…** (Ctrl+S saves again to the same file in Chromium browsers; other browsers download the file)
 - **Full preview** for distraction-free, full-screen reading (Esc to exit)
 - **Share link**: copies a read-only link to the current document. The document is compressed into the link's `#` fragment, which browsers never send to the server, so nothing is uploaded. Recipients see a clean reading view and can choose **Edit a copy**. Share links work from the hosted editor (not `file://`); documents with embedded images make long links that some chat or email apps may cut off.
-- Starter templates for `SKILL.md`, GitHub Copilot instructions, `CLAUDE.md`, and low-level design documentation
+- Starter templates for maths exam papers, `SKILL.md`, GitHub Copilot instructions, `CLAUDE.md`, and low-level design documentation
 - **Diagram studio**: build and change Mermaid diagrams by drag and drop (see below)
+- **Table editor**: edit Markdown tables like a small spreadsheet, and paste straight from Excel or Google Sheets (see below)
+- **Maths and exam papers**: KaTeX formulas, a point-and-click formula editor, marks, working space, and Word export with editable equations (see below)
 - An optional **Windows app** that opens `.md` files from Explorer and saves straight back to them
 - Works without network access after its browser dependencies are available
 
@@ -48,6 +50,42 @@ Flowchart, sequence, state, class, and entity relationship diagrams can be edite
 | --- | --- | --- |
 | ![The Diagram menu, with a visual designer and starter code for each type](docs/images/diagram-menu.png) | ![A class diagram in the studio, with the selected class and its members in the side panel](docs/images/studio-class.png) | ![A flowchart with a group in the studio in dark mode](docs/images/studio-dark.png) |
 
+## Table editor
+
+![The table editor, with formulas in cells and a toolbar for rows, columns, alignment, and sorting](docs/images/table-editor.png)
+
+Choose **Table** in the toolbar to start a table or open the one at the cursor. You can also hover a table in the preview and choose **Edit table**, or double-click it. The result is an ordinary Markdown table with its columns lined up.
+
+| Do this | To get this |
+| --- | --- |
+| Paste cells from Excel, Google Sheets, or Word | They fill in from the current cell, and the table grows to fit |
+| Tab · Enter · arrow keys | Move between cells; Tab or Enter in the last row adds another |
+| Drag a row number or column letter, or press Alt+arrow | Move the row or column |
+| Ctrl+M | Put a formula in the cell |
+| Shift+Enter | A line break inside the cell |
+
+The toolbar inserts and deletes rows and columns, aligns a column, and sorts by it. Untick **First row is a heading** for a plain grid, such as a name box or an answer table.
+
+## Maths and exam papers
+
+![An exam paper with fractions, simultaneous equations, marks, and sub-questions](docs/images/exam-paper.png)
+
+Formulas are written in LaTeX and drawn by [KaTeX](https://katex.org), with no internet connection needed. You do not have to know LaTeX: choose **Maths > Formula editor** (Ctrl+M) and pick fractions, roots, integrals, matrices, geometry, statistics, and Greek letters from the palette. Double-click a formula in the preview to change it.
+
+![The formula editor with a palette of algebra structures and a live preview](docs/images/formula-editor.png)
+
+| Type this | To get this |
+| --- | --- |
+| `$x^2 + 1$` or `\(x^2 + 1\)` | A formula within a sentence |
+| `$$x^2 + 1$$`, `\[x^2 + 1\]`, or a ``` ```math ``` block | A formula on its own line, centred |
+| `[3 marks]` | Marks at the right-hand edge; the total shows in the status bar |
+| `\vspace{3cm}` on its own line | Blank working space |
+| `\newpage` on its own line | A page break in PDF and Word |
+
+Start from **Template > Maths exam paper** for a paper with a name box, two sections, and an answers page. In documents with marks, sub-questions are numbered (a), (b) and (i), (ii).
+
+**Word export** turns formulas into native Word equations, so they can still be edited there, and uses real numbered lists, so questions renumber when you add one. Prices such as "$5 and $10" are left as text; write `\$` if a dollar sign is ever mistaken for maths.
+
 ## Run locally
 
 ```bash
@@ -62,9 +100,10 @@ vendor/marked.umd.js
 vendor/purify.min.js
 vendor/mermaid.min.js
 vendor/docx.iife.js
+vendor/katex/
 ```
 
-The editor's own icons, dialogs, and diagram studio are plain scripts in `assets/`.
+The editor's own icons, dialogs, diagram studio, table editor, formula editor, and Word export are plain scripts in `assets/`.
 
 ## Windows app
 
@@ -87,7 +126,7 @@ The installer is written to `src-tauri/target/release/bundle/nsis/`.
 ## Tests
 
 ```bash
-npm test                                             # diagram parsing and editing
+npm test                                             # diagrams, maths, and tables
 cargo test --manifest-path src-tauri/Cargo.toml      # Windows app
 ```
 
@@ -118,4 +157,4 @@ This project is free to use. If it helps you, [star it on GitHub](https://github
 
 ## Third-party software
 
-This project uses Marked, DOMPurify, Mermaid, and docx. Their respective licenses apply to their bundled distributions.
+This project uses Marked, DOMPurify, Mermaid, KaTeX, and docx. Their respective licenses apply to their bundled distributions.

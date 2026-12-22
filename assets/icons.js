@@ -35,6 +35,14 @@
     diagram:'<rect x="8.500" y="3" width="7" height="5" rx="1"/><rect x="2" y="16" width="7" height="5" rx="1"/><rect x="15" y="16" width="7" height="5" rx="1"/><path d="M12 8v4M5.500 16v-4h13v4"/>',
     table:'<rect x="3" y="4" width="18" height="16" rx="1.500"/><path d="M3 9.500h18M3 14.800h18M9.500 4v16"/>',
     rule:'<path d="M3 12h18"/><path d="M6 6h12M6 18h12" opacity=".35"/>',
+    // Maths and exam papers
+    math:'<path d="M18 7V4H6l7 8-7 8h12v-3"/>', marks:'<circle cx="12" cy="12" r="9"/><path d="M10 9.500l2.500-2V17M10 17h5"/>', space:'<path d="M4 4h16M4 20h16"/><path d="M12 7.500v9M9.500 10L12 7.500l2.500 2.500M9.500 14l2.500 2.500 2.500-2.500"/>',
+    page:'<path d="M5 9V3h14v6M5 15v6h14v-6"/><path d="M2.500 12h3M8 12h3M13.500 12h3M19 12h2.500"/>', exam:'<path d="M5 3h14v18H5z"/><path d="M8.500 7.500h7M8.500 11h3.500"/><path d="M8.500 16l2 2 4.500-4.500"/>',
+    // Table editor
+    'row-above':'<rect x="3" y="12" width="18" height="8" rx="1"/><path d="M12 2.500v6M9 5.500h6"/>', 'row-below':'<rect x="3" y="4" width="18" height="8" rx="1"/><path d="M12 15.500v6M9 18.500h6"/>', 'row-delete':'<rect x="3" y="4" width="18" height="8" rx="1"/><path d="M9.500 16l5 5M14.500 16l-5 5"/>',
+    'column-left':'<rect x="12" y="3" width="8" height="18" rx="1"/><path d="M2.500 12h6M5.500 9v6"/>', 'column-right':'<rect x="4" y="3" width="8" height="18" rx="1"/><path d="M15.500 12h6M18.500 9v6"/>', 'column-delete':'<rect x="4" y="3" width="8" height="18" rx="1"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',
+    'align-left':'<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>', 'align-center':'<path d="M4 5h16M7 10h10M4 15h16M7 20h10"/>', 'align-right':'<path d="M4 5h16M10 10h10M4 15h16M10 20h10"/>',
+    'sort-up':'<path d="M7 20V5M3.500 8.500L7 5l3.500 3.500M14 6h3M14 12h5M14 18h7"/>', 'sort-down':'<path d="M7 4v15M3.500 15.500L7 19l3.500-3.500M14 6h7M14 12h5M14 18h3"/>',
     // Diagram types
     flowchart:'<rect x="3" y="3" width="8" height="5" rx="1"/><path d="M17 11.500l4 4-4 4-4-4z"/><path d="M7 8v7.500h6"/>',
     sequence:'<rect x="2" y="3" width="6" height="4" rx="1"/><rect x="16" y="3" width="6" height="4" rx="1"/><path d="M5 7v14M19 7v14M5 12h13M15.500 9.500L18 12l-2.500 2.500"/>',
