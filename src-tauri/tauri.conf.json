@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Offline Markdown Editor",
+  "version": "../package.json",
+  "identifier": "io.github.vijayanandraj.offline-markdown-editor",
+  "build": {
+    "beforeDevCommand": "npm run build && npm run build:desktop",
+    "beforeBuildCommand": "npm run build && npm run build:desktop",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "create": false,
+        "title": "Offline Markdown Editor",
+        "width": 1360,
+        "height": 860,
+        "minWidth": 720,
+        "minHeight": 520,
+        "center": true,
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "style-src": "'self' 'unsafe-inline'",
+        "img-src": "'self' data: blob: https: http:",
+        "font-src": "'self' data:",
+        "connect-src": "'self' ipc: http://ipc.localhost data: blob: https:",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'"
+      },
+      "dangerousDisableAssetCspModification": ["style-src"]
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
+    "category": "Productivity",
+    "shortDescription": "Private Markdown and Mermaid editor",
+    "license": "MIT",
+    "fileAssociations": [
+      { "ext": ["md", "markdown"], "name": "Markdown document", "description": "Markdown document", "role": "Editor", "mimeType": "text/markdown" }
+    ],
+    "windows": { "nsis": { "installMode": "currentUser" } }
+  }
+}

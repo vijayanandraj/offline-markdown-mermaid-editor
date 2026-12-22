@@ -8,6 +8,12 @@
   <script src="./vendor/purify.min.js"></script>
   <script src="./vendor/mermaid.min.js"></script>
   <script src="./vendor/docx.iife.js"></script>
+  <script src="./assets/icons.js"></script>
+  <script src="./assets/dialogs.js"></script>
+  <script src="./assets/desktop.js"></script>
+  <script src="./assets/diagram-models.js"></script>
+  <script src="./assets/diagram-studio.js"></script>
+  <link rel="stylesheet" href="./assets/diagram-studio.css">
   <style>
     :root { --bg:#f4f6f8; --panel:#fff; --text:#1f2937; --muted:#6b7280; --border:#d1d5db; --accent:#2563eb; --toolbar:#111827; --toolbar-text:#f9fafb; --code-bg:#f3f4f6; --format-toolbar:#f8fafc; --error:#b91c1c; }
     body.dark { --bg:#111827; --panel:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --border:#374151; --accent:#60a5fa; --toolbar:#030712; --toolbar-text:#f9fafb; --code-bg:#111827; --format-toolbar:#18202f; --error:#fca5a5; }
@@ -20,13 +26,36 @@
     .github-star { display:inline-flex; align-items:center; gap:6px; border:1px solid #4b5563; border-radius:6px; padding:8px 11px; background:#1f2937; color:#fff; font-size:14px; line-height:1.2; text-decoration:none; white-space:nowrap; }
     .github-star:hover { background:#374151; }
     .github-star:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
-    .template-control { display:flex; align-items:center; gap:6px; }
-    .template-control label { font-size:12px; color:#cbd5e1; }
-    .template-control select { max-width:190px; border:1px solid #4b5563; border-radius:6px; padding:8px 28px 8px 9px; background:#1f2937; color:#fff; font:inherit; font-size:14px; cursor:pointer; }
-    .template-control select:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .icon { flex:none; }
+    .toolbar button, .format-toolbar button, .library-dialog button, .shared-banner button, .exit-preview, .diagram-edit { display:inline-flex; align-items:center; gap:7px; white-space:nowrap; }
+    .toolbar-group { display:flex; align-items:center; gap:4px; }
+    .toolbar-group + .toolbar-group { padding-left:10px; border-left:1px solid #374151; }
+    .toolbar .toolbar-group > button, .toolbar .picker > button { border-color:transparent; background:transparent; }
+    .toolbar .toolbar-group > button:hover, .toolbar .picker > button:hover, .toolbar .picker > button[aria-expanded="true"] { border-color:#4b5563; background:#374151; }
+    .picker { position:relative; }
+    .menu { position:absolute; z-index:10; top:calc(100% + 6px); left:0; display:grid; gap:3px; padding:7px; border:1px solid var(--border); border-radius:8px; background:var(--panel); color:var(--text); box-shadow:0 10px 24px rgba(0,0,0,.18); }
+    .menu[hidden] { display:none; }
+    .toolbar .menu button, .format-toolbar .menu button { width:100%; padding:7px 9px; border-color:transparent; background:transparent; color:var(--text); font-size:13px; text-align:left; }
+    .toolbar .menu button:hover, .format-toolbar .menu button:hover { background:var(--code-bg); }
+    .menu .icon { color:var(--accent); }
+    .menu p { margin:2px 9px 4px; color:var(--muted); font-size:12px; }
+    .diagram-edit { position:absolute; z-index:5; padding:6px 10px; border-color:#1d4ed8; background:#2563eb; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,.25); }
+    .diagram-edit:hover { background:#1d4ed8; }
+    .diagram-edit[hidden], body.preview-mode .diagram-edit, body.shared-view .diagram-edit { display:none; }
+    #preview .mermaid svg { cursor:default; }
+    .ask-dialog { width:min(420px, calc(100vw - 32px)); padding:18px; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 48px rgba(0,0,0,.3); }
+    .ask-dialog::backdrop { background:rgba(15,23,42,.45); }
+    .ask-dialog h2 { margin:0 0 10px; font-size:16px; overflow-wrap:anywhere; }
+    .ask-dialog p { margin:0 0 14px; color:var(--muted); font-size:14px; line-height:1.5; }
+    .ask-dialog input { width:100%; margin-bottom:14px; padding:8px 10px; border:1px solid var(--border); border-radius:6px; background:var(--panel); color:var(--text); font:inherit; font-size:14px; }
+    .ask-buttons { display:flex; justify-content:flex-end; gap:8px; }
+    .ask-buttons button { border-color:var(--border); background:var(--panel); color:var(--text); }
+    .ask-buttons button:hover { background:var(--code-bg); }
+    .ask-buttons .primary { border-color:#1d4ed8; background:#2563eb; color:#fff; } .ask-buttons .primary:hover { background:#1d4ed8; }
+    .ask-buttons .danger { border-color:#b91c1c; background:#dc2626; color:#fff; } .ask-buttons .danger:hover { background:#b91c1c; }
     .toolbar { min-height:58px; display:flex; align-items:center; gap:10px; padding:10px 14px; flex-wrap:wrap; background:var(--toolbar); color:var(--toolbar-text); border-bottom:1px solid var(--border); }
     .toolbar h1 { margin:0; font-size:18px; font-weight:650; }
-    .toolbar .status { margin-right:auto; font-size:12px; color:#cbd5e1; }
+    .toolbar .status { flex:1 1 90px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#cbd5e1; }
     .doc-name { width:200px; min-width:0; border:1px solid #4b5563; border-radius:6px; padding:7px 9px; background:#1f2937; color:#fff; font:inherit; font-size:14px; }
     .doc-name:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
     .library-dialog { width:min(560px, calc(100vw - 32px)); max-height:min(640px, calc(100vh - 32px)); padding:0; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 48px rgba(0,0,0,.3); }
@@ -55,17 +84,15 @@
     .shared-banner strong { color:var(--toolbar-text); }
     #preview:focus { outline:none; }
     .workspace { flex:1; min-height:0; display:grid; grid-template-columns:1fr 1fr; }
-    .pane { min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--panel); }
+    .pane { position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; background:var(--panel); }
     .pane:first-child { border-right:1px solid var(--border); }
     .pane-header { min-height:42px; display:flex; align-items:center; justify-content:space-between; padding:8px 14px; border-bottom:1px solid var(--border); color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
-    .format-toolbar { display:flex; align-items:center; gap:6px; padding:8px 10px; flex-wrap:wrap; border-bottom:1px solid var(--border); background:var(--format-toolbar); }
-    .format-toolbar button { padding:6px 9px; border-color:var(--border); background:var(--panel); color:var(--text); font-size:13px; }
+    .format-toolbar { display:flex; align-items:center; gap:3px; padding:8px; flex-wrap:wrap; border-bottom:1px solid var(--border); background:var(--format-toolbar); }
+    .format-toolbar button { min-height:30px; padding:4px; border-color:var(--border); background:var(--panel); color:var(--text); font-size:13px; }
     .format-toolbar button:hover { background:var(--code-bg); }
-    .separator { width:1px; height:24px; margin:0 3px; background:var(--border); }
-    .mermaid-picker { position:relative; }
-    .mermaid-menu { position:absolute; z-index:10; top:calc(100% + 6px); left:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; width:250px; padding:7px; border:1px solid var(--border); border-radius:8px; background:var(--panel); box-shadow:0 10px 24px rgba(0,0,0,.18); }
-    .mermaid-menu[hidden] { display:none; }
-    .mermaid-menu button { width:100%; text-align:left; white-space:nowrap; }
+    .separator { width:1px; height:24px; margin:0 2px; background:var(--border); }
+    .mermaid-menu { grid-template-columns:1fr auto; width:236px; }
+    .mermaid-menu .wide { grid-column:1 / -1; }
     #editor { flex:1; width:100%; min-height:0; resize:none; border:0; padding:20px; background:var(--panel); color:var(--text); font-family:"Cascadia Code","SFMono-Regular",Consolas,monospace; font-size:15px; line-height:1.65; tab-size:2; }
     #editor:focus { outline:none; }
     #preview { flex:1; min-height:0; overflow:auto; padding:20px 28px 50px; line-height:1.7; overflow-wrap:anywhere; }
@@ -91,14 +118,15 @@
     @page { margin:16mm; }
     @media print {
       html, body { height:auto; background:#fff; color:#111; overflow:visible; }
-      .toolbar, .pane:first-child, .pane-header, .exit-preview, .shared-banner { display:none !important; }
+      .toolbar, .pane:first-child, .pane-header, .exit-preview, .shared-banner, .diagram-edit, dialog { display:none !important; }
       .workspace, .pane { display:block; min-height:0; background:#fff; }
       #preview { display:block; overflow:visible; padding:0; color:#111; }
       #preview a { color:#111; text-decoration:underline; }
       #preview pre, #preview code, #preview th { background:#f3f4f6; color:#111; }
       #preview .mermaid { break-inside:avoid; }
     }
-    @media (max-width:800px) { body { overflow:auto; } .toolbar h1 { width:100%; } .template-control { flex:1; } .template-control select { flex:1; max-width:none; } .workspace { min-height:calc(100vh - 120px); grid-template-columns:1fr; grid-template-rows:minmax(420px,1fr) minmax(420px,1fr); } .pane:first-child { border-right:0; border-bottom:1px solid var(--border); } }
+    @media (max-width:1500px) { .toolbar .compact { padding:8px; font-size:0; gap:0; } .doc-name { width:160px; } }
+    @media (max-width:800px) { body { overflow:auto; } .toolbar h1 { width:100%; } .toolbar-group { flex-wrap:wrap; } .workspace { min-height:calc(100vh - 120px); grid-template-columns:1fr; grid-template-rows:minmax(420px,1fr) minmax(420px,1fr); } .pane:first-child { border-right:0; border-bottom:1px solid var(--border); } }
   </style>
 </head>
 <body>
@@ -106,38 +134,50 @@
     <h1>Markdown Editor</h1>
     <input id="docName" class="doc-name" type="text" aria-label="Document name" maxlength="120" spellcheck="false">
     <span id="saveStatus" class="status" aria-live="polite">Saved locally</span>
-    <button id="libraryButton" type="button" title="Documents saved in this browser">Documents</button>
-    <button id="openButton" type="button" title="Open a Markdown file (Ctrl+O)">Open file</button>
-    <button id="saveAsButton" type="button" title="Save to a file on disk (Ctrl+S saves again)">Save as…</button>
-    <button id="shareButton" type="button" title="Copy a read-only link to this document (the document travels inside the link)">Share link</button>
-    <div class="template-control">
-      <label for="templateSelect">Template</label>
-      <select id="templateSelect">
-        <option value="">Choose a starter…</option>
-        <option value="skill">Agent skill (SKILL.md)</option>
-        <option value="copilot">GitHub Copilot instructions</option>
-        <option value="claude">Claude project instructions</option>
-        <option value="lld">Low-level design document</option>
-      </select>
-      <button id="loadTemplateButton" type="button" disabled>Use</button>
+    <div class="toolbar-group">
+      <button id="libraryButton" type="button" data-icon="documents" title="Documents saved on this device">Documents</button>
+      <button id="openButton" type="button" data-icon="open" title="Open a Markdown file (Ctrl+O)">Open file</button>
+      <button id="saveAsButton" type="button" data-icon="save" title="Save to a file on disk (Ctrl+S saves again)">Save as…</button>
+      <div class="picker"><button id="templateButton" type="button" data-icon="template" title="Start from a document template" aria-expanded="false" aria-controls="templateMenu">Template</button>
+        <div id="templateMenu" class="menu" role="group" aria-label="Document templates" hidden>
+          <button type="button" data-document-template="skill" data-icon="skill">Agent skill (SKILL.md)</button>
+          <button type="button" data-document-template="copilot" data-icon="copilot">GitHub Copilot instructions</button>
+          <button type="button" data-document-template="claude" data-icon="claude">Claude project instructions</button>
+          <button type="button" data-document-template="lld" data-icon="blueprint">Low-level design document</button>
+        </div></div>
     </div>
-    <button id="previewButton" type="button" title="Distraction-free preview (Esc to exit)">Full preview</button>
-    <button id="themeButton" type="button">Dark mode</button>
-    <button id="clearButton" type="button">Clear</button>
-    <button id="pdfButton" type="button">Export PDF</button>
-    <button id="docxButton" type="button">Export DOCX</button>
-    <button id="copyButton" type="button">Copy HTML</button>
-    <a class="github-star" href="https://github.com/vijayanandraj/offline-markdown-mermaid-editor" target="_blank" rel="noopener noreferrer" aria-label="Star Offline Markdown Mermaid Editor on GitHub">★ Star on GitHub</a>
+    <div class="toolbar-group">
+      <button id="previewButton" class="compact" type="button" data-icon="eye" title="Full preview (Esc to exit)" aria-label="Full preview">Full preview</button>
+      <button id="themeButton" class="compact" type="button">Dark mode</button>
+      <button id="clearButton" class="compact" type="button" data-icon="eraser" title="Clear the document" aria-label="Clear the document">Clear</button>
+    </div>
+    <div class="toolbar-group">
+      <button id="pdfButton" class="compact" type="button" data-icon="pdf" title="Export PDF" aria-label="Export PDF">Export PDF</button>
+      <button id="docxButton" class="compact" type="button" data-icon="docx" title="Export Word document (DOCX)" aria-label="Export Word document">Export DOCX</button>
+      <button id="copyButton" class="compact" type="button" data-icon="html" title="Copy the rendered HTML" aria-label="Copy the rendered HTML">Copy HTML</button>
+      <button id="shareButton" class="compact" type="button" data-icon="share" title="Copy a read-only link to this document (the document travels inside the link)" aria-label="Copy a read-only share link">Share link</button>
+    </div>
+    <a class="github-star compact" data-icon="star" href="https://github.com/vijayanandraj/offline-markdown-mermaid-editor" target="_blank" rel="noopener noreferrer" title="Star on GitHub" aria-label="Star Offline Markdown Mermaid Editor on GitHub">Star</a>
   </header>
-  <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" title="Save this document to your browser and edit it">Edit a copy</button></div>
+  <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" data-icon="pencil" title="Save this document to your browser and edit it">Edit a copy</button></div>
   <main class="workspace">
     <section class="pane" aria-label="Markdown source">
       <div class="pane-header"><span>Markdown</span><span id="editorStatus">0 words · 0 characters</span></div>
       <div class="format-toolbar" aria-label="Formatting toolbar">
-        <button type="button" data-action="h1" title="Heading 1">H1</button><button type="button" data-action="h2" title="Heading 2">H2</button><button type="button" data-action="h3" title="Heading 3">H3</button><span class="separator"></span>
-        <button type="button" data-action="bold" title="Bold (Ctrl+B)"><b>B</b></button><button type="button" data-action="italic" title="Italic (Ctrl+I)"><i>I</i></button><button type="button" data-action="strike" title="Strikethrough">S̶</button><button type="button" data-action="inlineCode" title="Inline code">&lt;/&gt;</button><span class="separator"></span>
-        <button type="button" data-action="quote" title="Block quote">Quote</button><button type="button" data-action="bullets" title="Bullet list">Bullets</button><button type="button" data-action="numbered" title="Numbered list">Numbered</button><button type="button" data-action="link" title="Insert link">Link</button><span class="separator"></span>
-        <button type="button" data-action="imageFile" title="Embed local image">Image file</button><button type="button" data-action="imagePath" title="Image URL or relative path">Image URL</button><button type="button" data-action="codeBlock" title="Code block">Code block</button><div class="mermaid-picker"><button id="mermaidButton" type="button" data-action="mermaid" title="Choose a Mermaid diagram type" aria-expanded="false" aria-controls="mermaidMenu">Diagram ▾</button><div id="mermaidMenu" class="mermaid-menu" role="group" aria-label="Mermaid diagram types" hidden><button type="button" data-mermaid-template="flowchart">Flowchart</button><button type="button" data-mermaid-template="sequence">Sequence</button><button type="button" data-mermaid-template="class">Class</button><button type="button" data-mermaid-template="state">State</button><button type="button" data-mermaid-template="er">Entity relationship</button><button type="button" data-mermaid-template="gantt">Gantt</button></div></div><button type="button" data-action="table" title="Table">Table</button><button type="button" data-action="hr" title="Horizontal rule">HR</button>
+        <button type="button" data-action="h1" data-icon="h1" data-icon-size="17" title="Heading 1" aria-label="Heading 1"></button><button type="button" data-action="h2" data-icon="h2" data-icon-size="17" title="Heading 2" aria-label="Heading 2"></button><button type="button" data-action="h3" data-icon="h3" data-icon-size="17" title="Heading 3" aria-label="Heading 3"></button><span class="separator"></span>
+        <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
+        <button type="button" data-action="quote" data-icon="quote" data-icon-size="17" title="Block quote" aria-label="Block quote"></button><button type="button" data-action="bullets" data-icon="bullets" data-icon-size="17" title="Bullet list" aria-label="Bullet list"></button><button type="button" data-action="numbered" data-icon="numbered" data-icon-size="17" title="Numbered list" aria-label="Numbered list"></button><button type="button" data-action="link" data-icon="link" data-icon-size="17" title="Insert link" aria-label="Insert link"></button><span class="separator"></span>
+        <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table" aria-label="Table"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
+        <div class="picker"><button id="mermaidButton" type="button" data-action="mermaid" data-icon="diagram" data-icon-size="17" title="Design a diagram" aria-expanded="false" aria-controls="mermaidMenu">Diagram</button><div id="mermaidMenu" class="menu mermaid-menu" role="group" aria-label="Diagrams" hidden>
+          <button id="editHereButton" class="wide" type="button" data-icon="wand" hidden>Edit diagram at cursor</button>
+          <p class="wide">Design visually, or insert code</p>
+          <button type="button" data-mermaid-design="flowchart" data-icon="flowchart" title="Design a flowchart diagram">Flowchart</button><button type="button" data-mermaid-template="flowchart" data-icon="code" title="Insert flowchart starter code" aria-label="Insert flowchart starter code"></button>
+          <button type="button" data-mermaid-design="sequence" data-icon="sequence" title="Design a sequence diagram">Sequence</button><button type="button" data-mermaid-template="sequence" data-icon="code" title="Insert sequence starter code" aria-label="Insert sequence starter code"></button>
+          <button type="button" data-mermaid-design="class" data-icon="class" title="Design a class diagram">Class</button><button type="button" data-mermaid-template="class" data-icon="code" title="Insert class starter code" aria-label="Insert class starter code"></button>
+          <button type="button" data-mermaid-design="state" data-icon="state" title="Design a state diagram">State</button><button type="button" data-mermaid-template="state" data-icon="code" title="Insert state starter code" aria-label="Insert state starter code"></button>
+          <button type="button" data-mermaid-design="er" data-icon="er" title="Design a entity relationship diagram">Entity relationship</button><button type="button" data-mermaid-template="er" data-icon="code" title="Insert entity relationship starter code" aria-label="Insert entity relationship starter code"></button>
+          <button type="button" data-mermaid-design="gantt" data-icon="gantt" title="Design a gantt diagram">Gantt</button><button type="button" data-mermaid-template="gantt" data-icon="code" title="Insert gantt starter code" aria-label="Insert gantt starter code"></button>
+        </div></div>
       </div>
       <input id="imageInput" class="sr-only" type="file" accept="image/*">
       <textarea id="editor" aria-label="Markdown editor" spellcheck="true" placeholder="Type or paste Markdown here..."></textarea>
@@ -145,16 +185,17 @@
     <section class="pane" aria-label="Rendered preview">
       <div class="pane-header"><span>Live preview</span><span>Sanitized HTML</span></div>
       <article id="preview" aria-live="polite" tabindex="-1"></article>
+      <button id="diagramEditButton" class="diagram-edit" type="button" data-icon="wand" hidden>Edit diagram</button>
     </section>
   </main>
-  <button id="exitPreviewButton" class="exit-preview" type="button" hidden>Exit preview (Esc)</button>
+  <button id="exitPreviewButton" class="exit-preview" type="button" data-icon="close" hidden>Exit preview (Esc)</button>
   <input id="fileInput" class="sr-only" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
   <dialog id="libraryDialog" class="library-dialog" aria-labelledby="libraryTitle">
     <div class="library-header">
-      <h2 id="libraryTitle">Saved in this browser</h2>
-      <button id="newDocButton" type="button">New</button>
-      <button id="saveCopyButton" type="button">Save copy as…</button>
-      <button id="closeLibraryButton" type="button" aria-label="Close">✕</button>
+      <h2 id="libraryTitle">Saved on this device</h2>
+      <button id="newDocButton" type="button" data-icon="plus">New</button>
+      <button id="saveCopyButton" type="button" data-icon="copy">Save copy as…</button>
+      <button id="closeLibraryButton" type="button" data-icon="close" aria-label="Close"></button>
     </div>
     <ul id="libraryList" class="library-list"></ul>
   </dialog>
@@ -170,6 +211,8 @@
     // Share links carry the compressed document in the URL fragment, which browsers never send to the server.
     const SHARE_PREFIX = '#view=';
     const LONG_LINK_LENGTH = 8000;
+    const HOSTED_EDITOR = 'https://offline-markdown-mermaid-editor.vercel.app/'; // share links made in the Windows app open here
+    const desktop = window.Desktop;
     const DEFAULT_MARKDOWN = `# Markdown, diagrams, and ideas — in one place
 
 Welcome to a private, local-first workspace for turning rough notes into clear documents. Everything you write stays in this browser unless you choose to download it.
@@ -321,8 +364,10 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     const themeButton = document.getElementById('themeButton');
     const imageInput = document.getElementById('imageInput');
     const docxButton = document.getElementById('docxButton');
-    const templateSelect = document.getElementById('templateSelect');
-    const loadTemplateButton = document.getElementById('loadTemplateButton');
+    const templateButton = document.getElementById('templateButton');
+    const templateMenu = document.getElementById('templateMenu');
+    const editHereButton = document.getElementById('editHereButton');
+    const diagramEditButton = document.getElementById('diagramEditButton');
     const mermaidButton = document.getElementById('mermaidButton');
     const mermaidMenu = document.getElementById('mermaidMenu');
     const docName = document.getElementById('docName');
@@ -335,12 +380,15 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     const originalTitle = document.title;
     let markdownRevision = 0, mermaidTimer = null, scrollFrame = null;
     // library holds metadata only ({ id, name, updatedAt }); each document's content lives under DOC_PREFIX + id.
-    let library = [], currentId = null, lastSaved = null, fileHandle = null;
+    let library = [], currentId = null, lastSaved = null;
+    // Links open documents to files on disk: id -> { name, path | handle, eol, saved }. 'saved' is the text last read from or written to the file.
+    const fileLinks = new Map();
+    const diagramSources = new WeakMap(); let hoveredDiagram = null;
 
-    function setSaveStatus(message) { saveStatus.textContent = message; }
+    function setSaveStatus(message) { saveStatus.textContent = message; saveStatus.title = message; }
     function configureMermaid() {
       if (!window.mermaid) return;
-      mermaid.initialize({ startOnLoad:false, securityLevel:'strict', theme:document.body.classList.contains('dark') ? 'dark' : 'default', htmlLabels:false, flowchart:{ htmlLabels:false } });
+      mermaid.initialize({ startOnLoad:false, suppressErrorRendering:true, securityLevel:'strict', theme:document.body.classList.contains('dark') ? 'dark' : 'default', htmlLabels:false, flowchart:{ htmlLabels:false } });
     }
     function readLibrary() { try { const list = JSON.parse(localStorage.getItem(LIBRARY_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch (_) { return []; } }
     function writeLibrary() { localStorage.setItem(LIBRARY_KEY, JSON.stringify(library)); }
@@ -351,9 +399,9 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     }
     function openDocument(id) {
       const doc = library.find(entry => entry.id === id); if (!doc) return;
-      currentId = id; fileHandle = null;
+      currentId = id;
       try { localStorage.setItem(CURRENT_KEY, id); editor.value = localStorage.getItem(DOC_PREFIX + id) ?? ''; } catch (_) { editor.value = ''; }
-      lastSaved = editor.value; docName.value = doc.name; editor.scrollTop = 0; renderMarkdown();
+      lastSaved = editor.value; docName.value = doc.name; editor.scrollTop = 0; renderMarkdown(); relinkFile(doc);
     }
     function restoreState() {
       try {
@@ -369,16 +417,19 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       try { if (localStorage.getItem(THEME_KEY) === 'dark') document.body.classList.add('dark'); } catch (_) {}
       updateThemeButton(); configureMermaid();
     }
-    function updateThemeButton() { themeButton.textContent = document.body.classList.contains('dark') ? 'Light mode' : 'Dark mode'; }
+    function updateThemeButton() {
+      const dark = document.body.classList.contains('dark'), label = dark ? 'Light mode' : 'Dark mode';
+      themeButton.textContent = label; themeButton.title = label; themeButton.setAttribute('aria-label', label); Icons.set(themeButton, dark ? 'sun' : 'moon'); desktop?.setTheme(dark ? 'dark' : 'light');
+    }
     function updateStats(markdown) { const words = markdown.trim() ? markdown.trim().split(/\s+/).length : 0; editorStatus.textContent = `${words} word${words === 1 ? '' : 's'} · ${markdown.length} characters`; }
     function save(markdown) {
       const doc = currentEntry(); if (!doc || markdown === lastSaved) return;
-      try { localStorage.setItem(DOC_PREFIX + doc.id, markdown); doc.updatedAt = Date.now(); writeLibrary(); lastSaved = markdown; setSaveStatus('Saved locally'); }
+      try { localStorage.setItem(DOC_PREFIX + doc.id, markdown); doc.updatedAt = Date.now(); writeLibrary(); lastSaved = markdown; const link = fileLinks.get(currentId); setSaveStatus(isUnsaved(link, markdown) ? `Edited — Ctrl+S saves to ${link.name}` : 'Saved locally'); }
       catch (_) { setSaveStatus('Preview updated — local storage limit reached'); }
     }
     function renameDocument() {
       const doc = currentEntry(); if (!doc) return;
-      doc.name = docName.value.trim() || 'Untitled'; try { writeLibrary(); } catch (_) {}
+      doc.name = docName.value.trim() || 'Untitled'; try { writeLibrary(); } catch (_) {} updateTitle();
     }
     function renderMarkdown() {
       const revision = ++markdownRevision, markdown = editor.value;
@@ -387,7 +438,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         const parsed = marked.parse(markdown, { gfm:true, breaks:true });
         preview.innerHTML = DOMPurify.sanitize(parsed, { ADD_DATA_URI_TAGS:['img'] });
       } catch (error) { preview.textContent = `Markdown rendering error: ${error.message}`; }
-      updateStats(markdown); save(markdown); scheduleMermaid(revision);
+      updateStats(markdown); save(markdown); updateTitle(); hideDiagramButton(); scheduleMermaid(revision);
     }
     function scheduleMermaid(revision) { clearTimeout(mermaidTimer); mermaidTimer = setTimeout(() => renderMermaidBlocks(revision), 400); }
     async function renderMermaidBlocks(revision) {
@@ -396,13 +447,13 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       for (const code of blocks) {
         if (revision !== markdownRevision) return;
         const source = code.textContent, holder = document.createElement('div');
-        holder.className = 'mermaid'; holder.textContent = source; code.parentElement.replaceWith(holder);
-        try { await mermaid.run({ nodes:[holder] }); }
+        holder.className = 'mermaid'; holder.textContent = source; diagramSources.set(holder, { source, index:blocks.indexOf(code) }); code.parentElement.replaceWith(holder);
+        try { await mermaid.run({ nodes:[holder] }); DiagramModels.repairLabels(holder); }
         catch (error) {
           const box = document.createElement('div'); box.className = 'mermaid-error';
           const title = document.createElement('div'); title.className = 'mermaid-error-title'; title.textContent = 'Mermaid diagram syntax error';
           const codeBox = document.createElement('pre'); const inner = document.createElement('code'); inner.textContent = source; codeBox.append(inner);
-          box.append(title, codeBox); holder.replaceWith(box);
+          box.append(title, codeBox); diagramSources.set(box, diagramSources.get(holder)); holder.replaceWith(box);
           console.warn('Mermaid rendering error:', error);
         }
       }
@@ -415,35 +466,48 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     function heading(level) { const selected = selectedText('Heading'); replaceSelection(selected.split('\n').map(line => '#'.repeat(level) + ' ' + line.replace(/^#{1,6}\s+/, '')).join('\n')); }
     function prefixLines(prefix, fallback) { replaceSelection(selectedText(fallback).split('\n').map(line => prefix + line).join('\n')); }
     function numberedList() { replaceSelection(selectedText('Item').split('\n').map((line, index) => `${index + 1}. ${line}`).join('\n')); }
-    function insertLink() { const label = selectedText('link text'); const url = prompt('Link URL:', 'https://'); if (url !== null) replaceSelection(`[${label}](${url || 'https://example.com'})`); }
-    function insertImagePath() { const source = prompt('Image URL or relative path:', 'images/photo.png'); if (source !== null && source.trim()) replaceSelection(`![${selectedText('image description')}](${source.trim()})`); }
+    async function insertLink() { const label = selectedText('link text'); const url = await Ask.text('Link URL', 'https://', 'Insert'); if (url !== null) replaceSelection(`[${label}](${url || 'https://example.com'})`); }
+    async function insertImagePath() { const source = await Ask.text('Image URL or relative path', 'images/photo.png', 'Insert'); if (source !== null && source.trim()) replaceSelection(`![${selectedText('image description')}](${source.trim()})`); }
     function insertCodeBlock() { replaceSelection(`\n\`\`\`\n${selectedText('code here')}\n\`\`\`\n`); }
-    function insertMermaid() { replaceSelection(`\n\`\`\`mermaid\n${selectedText('flowchart LR\n  A[Start] --> B{Decision}\n  B -->|Yes| C[Continue]\n  B -->|No| D[Stop]')}\n\`\`\`\n`); }
     function insertTable() { replaceSelection(`\n| Column 1 | Column 2 |\n| --- | --- |\n| Value 1 | Value 2 |\n`); }
     function insertMermaidTemplate(type) {
       const source = MERMAID_TEMPLATES[type] || MERMAID_TEMPLATES.flowchart;
       const fence = String.fromCharCode(96).repeat(3);
       replaceSelection('\n' + fence + 'mermaid\n' + selectedText(source) + '\n' + fence + '\n');
     }
-    function closeMermaidMenu() {
-      mermaidMenu.hidden = true;
-      mermaidButton.setAttribute('aria-expanded', 'false');
+    const menus = [[mermaidButton, mermaidMenu], [templateButton, templateMenu]];
+    function closeMenus() { for (const [button, menu] of menus) { menu.hidden = true; button.setAttribute('aria-expanded', 'false'); } }
+    function toggleMenu(button, menu) {
+      const open = menu.hidden; closeMenus(); menu.hidden = !open; button.setAttribute('aria-expanded', String(open));
+      if (open && menu === mermaidMenu) editHereButton.hidden = !diagramAtCursor();
     }
-    function toggleMermaidMenu() {
-      const open = mermaidMenu.hidden;
-      mermaidMenu.hidden = !open;
-      mermaidButton.setAttribute('aria-expanded', String(open));
+    function diagramAtCursor() { const at = editor.selectionStart; return DiagramModels.findBlocks(editor.value).find(block => at >= block.start && at <= block.end); }
+    /* Opens the studio on an existing ```mermaid block and writes the result back in its place. */
+    function editDiagram(block) {
+      DiagramStudio.open({ source:block.source.replace(/\s+$/, ''), onApply:text => {
+        const body = text.split('\n').map(line => line ? block.indent + line : line).join('\n') + '\n';
+        editor.setRangeText(body, block.bodyStart, block.bodyEnd, 'end'); refreshEditor(); setSaveStatus('Diagram updated');
+      } });
     }
-    function loadTemplate() {
-      const template = DOCUMENT_TEMPLATES[templateSelect.value];
-      if (!template) return;
-      if (editor.value.trim() && !confirm('Replace the current document with the ' + template.name + ' template?')) return;
-      editor.value = template.markdown;
-      templateSelect.value = '';
-      loadTemplateButton.disabled = true;
-      renderMarkdown();
-      setSaveStatus(template.name + ' template loaded');
-      editor.focus();
+    function designDiagram(type) {
+      const start = editor.selectionStart, end = editor.selectionEnd;
+      DiagramStudio.open({ source:MERMAID_TEMPLATES[type], isNew:true, onApply:text => { editor.setSelectionRange(start, end); replaceSelection('\n```mermaid\n' + text + '\n```\n'); setSaveStatus('Diagram inserted'); } });
+    }
+    function editPreviewDiagram(element) {
+      const rendered = diagramSources.get(element), blocks = DiagramModels.findBlocks(editor.value), matches = block => block?.source.trim() === rendered?.source.trim();
+      const block = matches(blocks[rendered?.index]) ? blocks[rendered.index] : blocks.find(matches);
+      if (block) editDiagram(block); else setSaveStatus('Edit this diagram in the Markdown source');
+    }
+    function hideDiagramButton() { hoveredDiagram = null; diagramEditButton.hidden = true; }
+    function showDiagramButton(element) {
+      if (hoveredDiagram === element) return; hoveredDiagram = element; diagramEditButton.hidden = false;
+      const pane = preview.parentElement.getBoundingClientRect(), box = element.getBoundingClientRect(), area = preview.getBoundingClientRect();
+      diagramEditButton.style.top = Math.max(box.top, area.top) - pane.top + 8 + 'px'; diagramEditButton.style.right = pane.right - Math.min(box.right, area.right) + 14 + 'px';
+    }
+    async function loadTemplate(id) {
+      const template = DOCUMENT_TEMPLATES[id]; if (!template) return;
+      if (editor.value.trim() && !await Ask.confirm(`Use the ${template.name} template?`, 'It replaces the text in the current document.', 'Replace', true)) return;
+      editor.value = template.markdown; renderMarkdown(); setSaveStatus(template.name + ' template loaded'); editor.focus();
     }
     function insertHr() { replaceSelection('\n\n---\n\n'); }
     function syncPreviewScroll() {
@@ -466,10 +530,10 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     async function encodeShare(name, markdown) { return toBase64Url(await pipeBytes(new TextEncoder().encode(JSON.stringify({ name, markdown })), new CompressionStream('deflate-raw'))); }
     async function decodeShare(data) { return JSON.parse(new TextDecoder().decode(await pipeBytes(fromBase64Url(data), new DecompressionStream('deflate-raw')))); }
     async function shareLink() {
-      if (location.protocol === 'file:') { setSaveStatus('Share links need the hosted editor — open it from its web address'); return; }
+      if (!desktop && location.protocol === 'file:') { setSaveStatus('Share links need the hosted editor — open it from its web address'); return; }
       if (!window.CompressionStream) { setSaveStatus('This browser cannot create share links'); return; }
       try {
-        const link = location.origin + location.pathname + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
+        const link = (desktop ? HOSTED_EDITOR : location.origin + location.pathname) + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
         await copyText(link);
         const size = `${Math.ceil(link.length / 1024)} KB`;
         setSaveStatus(link.length > LONG_LINK_LENGTH ? `Share link copied (${size}) — long links may be cut off by chat or email apps` : `Read-only share link copied (${size})`);
@@ -500,37 +564,85 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     function fileBaseName() { return (docName.value.trim() || 'document').replace(/[\\/:*?"<>|]+/g, '-'); }
     function stripExtension(name) { return name.replace(/\.(md|markdown|txt)$/i, ''); }
     function isMarkdownFile(file) { return /\.(md|markdown|txt)$/i.test(file.name) || file.type.startsWith('text/'); }
-    async function writeToHandle(handle) { const writable = await handle.createWritable(); await writable.write(editor.value); await writable.close(); }
+    /* ---- Files on disk ---- */
+    const toDisk = (text, eol) => eol === '\r\n' ? text.replace(/\n/g, '\r\n') : text;
+    const fromDisk = text => text.replace(/\r\n?/g, '\n');
+    const isUnsaved = (link, text) => !!link && text !== link.saved;
+    const makeLink = (source, text) => ({ ...source, eol:text.includes('\r\n') ? '\r\n' : '\n', saved:fromDisk(text) });
+    function documentText(id) { try { return id === currentId ? editor.value : localStorage.getItem(DOC_PREFIX + id) ?? ''; } catch (_) { return ''; } }
+    function updateTitle() { desktop?.setTitle(`${isUnsaved(fileLinks.get(currentId), editor.value) ? '● ' : ''}${docName.value.trim() || 'Untitled'} — ${originalTitle}`); }
+    function rememberPath(path) { const doc = currentEntry(); if (doc && path) { doc.path = path; try { writeLibrary(); } catch (_) {} } }
+    /* The Windows app remembers which file a document came from, so Ctrl+S keeps working after a restart. */
+    async function relinkFile(doc) {
+      if (!desktop || !doc?.path || fileLinks.has(doc.id)) return;
+      let file; try { file = await desktop.read(doc.path); } catch (_) { return; } // moved, deleted or no longer permitted
+      if (fileLinks.has(doc.id)) return;
+      const link = makeLink({ name:file.name, path:file.path }, file.contents); link.conflict = link.saved !== documentText(doc.id); fileLinks.set(doc.id, link);
+      if (currentId === doc.id) { updateTitle(); if (link.conflict) setSaveStatus(`This copy differs from ${file.name} on disk`); }
+    }
+    async function writeLink(link, text) {
+      if (link.path) {
+        const disk = await desktop.read(link.path).then(file => fromDisk(file.contents), () => link.saved);
+        if ((link.conflict || disk !== link.saved) && disk !== text && !await Ask.confirm(`Replace ${link.name}?`, 'The file on disk is different from the version last opened or saved here. Saving replaces what is in the file.', 'Replace', true)) return false;
+        await desktop.save(link.path, toDisk(text, link.eol));
+      } else { const writable = await link.handle.createWritable(); await writable.write(toDisk(text, link.eol)); await writable.close(); }
+      link.saved = text; link.conflict = false; updateTitle(); return true;
+    }
+    function finishSaveAs(link) { fileLinks.set(currentId, link); docName.value = stripExtension(link.name); rememberPath(link.path); renameDocument(); setSaveStatus(`Saved to ${link.name}`); }
     async function saveAs() {
+      const text = editor.value, eol = fileLinks.get(currentId)?.eol || '\n', suggestedName = fileBaseName() + '.md';
+      if (desktop) {
+        try { const file = await desktop.saveDialog(suggestedName, toDisk(text, eol)); if (file) finishSaveAs({ name:file.name, path:file.path, eol, saved:text }); return !!file; }
+        catch (error) { console.error('Save error:', error); setSaveStatus(`Could not save file: ${error}`); return false; }
+      }
       // The File System Access API (Chromium) lets later Ctrl+S saves overwrite the same file; other browsers fall back to a download.
       if (window.showSaveFilePicker) {
         try {
-          const handle = await window.showSaveFilePicker({ suggestedName:fileBaseName() + '.md', types:MARKDOWN_FILE_TYPES });
-          await writeToHandle(handle); fileHandle = handle;
-          docName.value = stripExtension(handle.name); renameDocument(); setSaveStatus(`Saved to ${handle.name}`);
+          const handle = await window.showSaveFilePicker({ suggestedName, types:MARKDOWN_FILE_TYPES }), link = { name:handle.name, handle, eol, saved:null };
+          await writeLink(link, text); finishSaveAs(link);
         } catch (error) { if (error.name !== 'AbortError') { console.error('Save error:', error); setSaveStatus('Could not save file'); } }
         return;
       }
-      const name = prompt('Save as file name:', fileBaseName() + '.md'); if (name === null) return;
+      const name = await Ask.text('Save as file name', suggestedName, 'Save'); if (name === null) return;
       const filename = /\.(md|markdown|txt)$/i.test(name.trim()) ? name.trim() : (name.trim() || 'document') + '.md';
-      downloadBlob(new Blob([editor.value], {type:'text/markdown;charset=utf-8'}), filename);
+      downloadBlob(new Blob([text], {type:'text/markdown;charset=utf-8'}), filename);
       docName.value = stripExtension(filename); renameDocument(); setSaveStatus(`Downloaded ${filename}`);
     }
     async function saveFile() {
-      if (!fileHandle) return saveAs();
-      try { await writeToHandle(fileHandle); setSaveStatus(`Saved to ${fileHandle.name}`); }
-      catch (error) { console.error('Save error:', error); setSaveStatus('Could not save file'); }
+      const link = fileLinks.get(currentId); if (!link) return saveAs();
+      try { if (await writeLink(link, editor.value)) setSaveStatus(`Saved to ${link.name}`); }
+      catch (error) { console.error('Save error:', error); setSaveStatus(desktop ? `Could not save file: ${error}` : 'Could not save file'); }
     }
-    function loadMarkdownText(filename, text, handle=null) {
+    function loadMarkdownText(filename, text, source=null) {
       // Opening a file adds it to the local library, so the previous document stays available under Documents.
-      try { openDocument(createDocument(stripExtension(filename), text).id); setSaveStatus(`Opened ${filename}`); }
-      catch (_) { currentId = null; editor.value = text; docName.value = stripExtension(filename); renderMarkdown(); setSaveStatus(`Opened ${filename} — not stored locally (storage full)`); }
-      fileHandle = handle;
+      const link = source && makeLink({ name:filename, ...source }, text), content = fromDisk(text);
+      const known = source?.path && library.find(doc => doc.path === source.path && documentText(doc.id) === content);
+      try { const doc = known || createDocument(stripExtension(filename), content); if (link) fileLinks.set(doc.id, link); openDocument(doc.id); rememberPath(source?.path); setSaveStatus(`Opened ${filename}`); }
+      catch (_) { currentId = null; editor.value = content; docName.value = stripExtension(filename); if (link) fileLinks.set(null, link); renderMarkdown(); setSaveStatus(`Opened ${filename} — not stored locally (storage full)`); }
     }
     async function openFile() {
+      if (desktop) {
+        try { const file = await desktop.openDialog(); if (file) loadMarkdownText(file.name, file.contents, { path:file.path }); } catch (error) { console.error('Open error:', error); setSaveStatus(`Could not open file: ${error}`); }
+        return;
+      }
       if (!window.showOpenFilePicker) { fileInput.click(); return; }
-      try { const [handle] = await window.showOpenFilePicker({ types:MARKDOWN_FILE_TYPES }); const file = await handle.getFile(); loadMarkdownText(file.name, await file.text(), handle); }
+      try { const [handle] = await window.showOpenFilePicker({ types:MARKDOWN_FILE_TYPES }); const file = await handle.getFile(); loadMarkdownText(file.name, await file.text(), { handle }); }
       catch (error) { if (error.name !== 'AbortError') { console.error('Open error:', error); setSaveStatus('Could not open file'); } }
+    }
+    /* Files opened from Explorer wait until any open dialog closes, so they never replace a document mid-edit. */
+    async function openWaitingFiles() {
+      if (document.querySelector('dialog[open]')) { setTimeout(openWaitingFiles, 400); return; }
+      try { const { files, errors } = await desktop.takeOpenedFiles(); for (const file of files) loadMarkdownText(file.name, file.contents, { path:file.path }); if (errors.length) setSaveStatus(errors.join(' · ')); }
+      catch (error) { console.error('Open error:', error); }
+    }
+    async function mayClose() {
+      if (DiagramStudio.isOpen && !await Ask.confirm('Close with the diagram studio open?', 'Changes to this diagram have not been added to the document.', 'Close anyway', true)) return false;
+      const unsaved = [...fileLinks].filter(([id, link]) => isUnsaved(link, documentText(id))); if (!unsaved.length) return true;
+      const names = unsaved.map(([, link]) => link.name).join(', ');
+      const answer = await Ask.choice(`Save changes to ${names}?`, 'Your edits stay under Documents either way, but the file on disk only changes if you save.', [{ label:'Cancel', value:null }, { label:"Don't save", value:'skip' }, { label:'Save', value:'save', style:'primary' }]);
+      if (answer !== 'save') return answer === 'skip';
+      try { for (const [id, link] of unsaved) if (!await writeLink(link, documentText(id))) return false; return true; }
+      catch (error) { setSaveStatus(`Could not save file: ${error}`); return false; }
     }
     function renderLibrary() {
       const items = [...library].sort((a, b) => b.updatedAt - a.updatedAt).map(doc => {
@@ -539,19 +651,19 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
         const name = document.createElement('strong'); name.textContent = doc.name; name.title = doc.name;
         const meta = document.createElement('span'); meta.textContent = (doc.id === currentId ? 'Open now · ' : '') + 'Edited ' + new Date(doc.updatedAt).toLocaleString();
         info.append(name, meta);
-        const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open'; open.dataset.open = doc.id; open.disabled = doc.id === currentId;
-        const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete'; remove.dataset.delete = doc.id;
+        const open = document.createElement('button'); open.type = 'button'; open.textContent = 'Open'; Icons.set(open, 'open'); open.dataset.open = doc.id; open.disabled = doc.id === currentId;
+        const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete'; Icons.set(remove, 'trash'); remove.dataset.delete = doc.id;
         item.append(info, open, remove); return item;
       });
       if (!items.length) { const empty = document.createElement('li'); empty.className = 'library-item'; empty.textContent = 'Local storage is unavailable in this browser.'; items.push(empty); }
       libraryList.replaceChildren(...items);
     }
-    function openLibrary() { closeMermaidMenu(); renderLibrary(); libraryDialog.showModal(); }
-    function deleteDocument(id) {
+    function openLibrary() { closeMenus(); renderLibrary(); libraryDialog.showModal(); }
+    async function deleteDocument(id) {
       const doc = library.find(entry => entry.id === id);
-      if (!doc || !confirm(`Delete “${doc.name}” from this browser? This cannot be undone.`)) return;
+      if (!doc || !await Ask.confirm(`Delete “${doc.name}”?`, 'It is removed from Documents on this device and cannot be recovered. A file you saved to disk is not affected.', 'Delete', true)) return;
       try {
-        localStorage.removeItem(DOC_PREFIX + id); library = library.filter(entry => entry.id !== id);
+        localStorage.removeItem(DOC_PREFIX + id); fileLinks.delete(id); library = library.filter(entry => entry.id !== id);
         if (!library.length) createDocument('Untitled', ''); else writeLibrary();
         if (id === currentId) openDocument(library[0].id);
         setSaveStatus(`Deleted “${doc.name}”`);
@@ -562,18 +674,20 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       try { openDocument(createDocument('Untitled', '').id); setSaveStatus('New document'); libraryDialog.close(); editor.focus(); }
       catch (_) { setSaveStatus('Could not create document — local storage is full'); }
     }
-    function saveCopy() {
-      const name = prompt('Save a copy in this browser as:', `${docName.value.trim() || 'Untitled'} copy`); if (name === null) return;
+    async function saveCopy() {
+      const name = await Ask.text('Save a copy as', `${docName.value.trim() || 'Untitled'} copy`, 'Save copy'); if (name === null) return;
       try { openDocument(createDocument(name, editor.value).id); setSaveStatus(`Saved copy “${docName.value}”`); renderLibrary(); }
       catch (_) { setSaveStatus('Could not save copy — local storage is full'); }
     }
     function setPreviewMode(on) {
       document.body.classList.toggle('preview-mode', on); exitPreviewButton.hidden = !on;
-      if (on) { closeMermaidMenu(); document.documentElement.requestFullscreen?.().catch(() => {}); preview.focus(); }
-      else { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); syncPreviewScroll(); }
+      if (on) { closeMenus(); if (desktop) desktop.setFullscreen(true); else document.documentElement.requestFullscreen?.().catch(() => {}); preview.focus(); }
+      else { if (desktop) desktop.setFullscreen(false); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); syncPreviewScroll(); }
     }
     function exportPdf() { setSaveStatus('Choose “Save as PDF” in the print dialog'); window.print(); }
     function downloadBlob(blob, filename) { const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = filename; link.click(); URL.revokeObjectURL(link.href); }
+    /* Resolves to false when the user cancels the Windows save dialog. */
+    async function saveBlob(blob, filename) { if (desktop) return (await desktop.exportBlob(blob, filename)) !== null; downloadBlob(blob, filename); return true; }
     function paragraphFrom(element, options={}) {
       return new docx.Paragraph({ children:[new docx.TextRun({ text:element.innerText || element.textContent || '' })], ...options });
     }
@@ -637,28 +751,36 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       docxButton.disabled = true; setSaveStatus('Preparing DOCX…');
       try {
         const documentFile = new docx.Document({ sections:[{ children:await previewToDocxChildren() }] });
-        downloadBlob(await docx.Packer.toBlob(documentFile), 'document.docx'); setSaveStatus('DOCX downloaded');
+        const saved = await saveBlob(await docx.Packer.toBlob(documentFile), fileBaseName() + '.docx'); setSaveStatus(saved ? 'DOCX saved' : 'DOCX export cancelled');
       } catch (error) { console.error('DOCX export error:', error); setSaveStatus('Could not export DOCX'); }
       finally { docxButton.disabled = false; }
     }
-    function clearDocument() {
-      if (!confirm('Clear the contents of the current document?')) return;
+    async function clearDocument() {
+      if (!await Ask.confirm('Clear this document?', 'All of its text is removed.', 'Clear', true)) return;
       editor.value = ''; renderMarkdown(); setSaveStatus('Document cleared'); editor.focus();
     }
     document.querySelector('.format-toolbar').addEventListener('click', event => {
-      const mermaidTemplate = event.target.closest('button')?.dataset.mermaidTemplate;
-      if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMermaidMenu(); return; }
+      const { mermaidTemplate, mermaidDesign } = event.target.closest('button')?.dataset || {};
+      if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
+      if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
       const action = event.target.closest('button')?.dataset.action; if (!action) return;
-      if (action === 'mermaid') { toggleMermaidMenu(); return; }
+      if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }
       const actions = { h1:()=>heading(1), h2:()=>heading(2), h3:()=>heading(3), bold:()=>wrap('**'), italic:()=>wrap('*'), strike:()=>wrap('~~'), inlineCode:()=>wrap('`'), quote:()=>prefixLines('> ','Quote'), bullets:()=>prefixLines('- ','Item'), numbered:numberedList, link:insertLink, imageFile:()=>imageInput.click(), imagePath:insertImagePath, codeBlock:insertCodeBlock, table:insertTable, hr:insertHr };
       actions[action]();
     });
     imageInput.addEventListener('change', () => { const file = imageInput.files[0]; if (!file) return; const reader = new FileReader(); reader.onload = () => { replaceSelection(`![${file.name}](${reader.result})`); setSaveStatus('Image embedded as Base64'); }; reader.onerror = () => setSaveStatus('Could not read image'); reader.readAsDataURL(file); imageInput.value = ''; });
-    templateSelect.addEventListener('change', () => { loadTemplateButton.disabled = !templateSelect.value; });
-    loadTemplateButton.addEventListener('click', loadTemplate);
-    document.addEventListener('click', event => { if (!event.target.closest('.mermaid-picker')) closeMermaidMenu(); });
+    templateButton.addEventListener('click', () => toggleMenu(templateButton, templateMenu));
+    templateMenu.addEventListener('click', event => { const id = event.target.closest('button')?.dataset.documentTemplate; if (id) { closeMenus(); loadTemplate(id); } });
+    editHereButton.addEventListener('click', () => { closeMenus(); const block = diagramAtCursor(); if (block) editDiagram(block); });
+    document.addEventListener('click', event => { if (!event.target.closest('.picker')) closeMenus(); });
+    preview.addEventListener('pointerover', event => { const element = event.target.closest('.mermaid, .mermaid-error'); if (element && diagramSources.has(element)) showDiagramButton(element); else hideDiagramButton(); });
+    preview.addEventListener('scroll', hideDiagramButton, { passive:true });
+    preview.parentElement.addEventListener('pointerleave', hideDiagramButton);
+    preview.addEventListener('dblclick', event => { const element = event.target.closest('.mermaid, .mermaid-error'); if (element && !document.body.matches('.preview-mode, .shared-view')) editPreviewDiagram(element); });
+    diagramEditButton.addEventListener('click', () => { if (hoveredDiagram) editPreviewDiagram(hoveredDiagram); });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape') { closeMermaidMenu(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }
+      if (document.querySelector('dialog[open]')) { if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) event.preventDefault(); return; }
+      if (event.key === 'Escape') { closeMenus(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }
       if ((event.ctrlKey || event.metaKey) && !event.shiftKey && event.key.toLowerCase() === 's') { event.preventDefault(); saveFile(); }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'o' && !document.body.classList.contains('shared-view')) { event.preventDefault(); openFile(); }
     });
@@ -692,8 +814,17 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
     themeButton.addEventListener('click', () => { const dark = document.body.classList.toggle('dark'); try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {} updateThemeButton(); configureMermaid(); renderMarkdown(); });
     document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('copyButton').addEventListener('click', copyHtml);
+    if (desktop) {
+      desktop.onFilesOpened(openWaitingFiles); desktop.onClose(mayClose);
+      // The app window only ever shows the editor; web links open in the default browser.
+      document.addEventListener('click', event => {
+        const link = event.target.closest('a[href]'); if (!link || link.getAttribute('href').startsWith('#') || link.hasAttribute('download')) return; event.preventDefault();
+        if (/^(https?|mailto):/i.test(link.getAttribute('href'))) desktop.openExternal(link.href).catch(() => setSaveStatus('Could not open that link')); else setSaveStatus('Links to local files cannot be opened from the preview');
+      });
+    }
+    Icons.apply(); DiagramStudio.configure({ saveBlob });
     if (location.hash.startsWith(SHARE_PREFIX)) openSharedView(location.hash.slice(SHARE_PREFIX.length));
-    else { restoreState(); renderMarkdown(); }
+    else { restoreState(); renderMarkdown(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); }
   })();
   </script>
 </body>
