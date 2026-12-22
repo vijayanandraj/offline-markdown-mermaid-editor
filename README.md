@@ -2,7 +2,7 @@
 
 A free, local-first Markdown editor with live preview and Mermaid diagram support. It is designed for people who want to write documentation without accounts, uploads, or server-side document storage.
 
-**[Try it in your browser](https://offline-markdown-mermaid-editor.vercel.app)** or [build the Windows app](#windows-app).
+**[Try it in your browser](https://offline-markdown-mermaid-editor.vercel.app)** or **[download the Windows app](https://github.com/vijayanandraj/offline-markdown-mermaid-editor/releases/latest)**.
 
 ![The editor with Markdown on the left and the rendered page, including a flowchart, on the right](docs/images/editor.png)
 
@@ -68,6 +68,12 @@ The editor's own icons, dialogs, and diagram studio are plain scripts in `assets
 
 ## Windows app
 
+**[Download the latest installer](https://github.com/vijayanandraj/offline-markdown-mermaid-editor/releases/latest)** for 64-bit Windows. It installs for the current user and registers the app for `.md` and `.markdown` files. It is not code-signed, so Windows SmartScreen may warn the first time it runs; the release notes include a SHA-256 checksum for checking the download.
+
+The app can only read and write Markdown files you pick in a dialog or open from Explorer. It keeps the list of those files, and its own copy of your documents, on your computer. Documents in the app are separate from those in your browser.
+
+### Build it yourself
+
 The desktop app wraps the same editor with [Tauri](https://tauri.app). Building it needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK.
 
 ```bash
@@ -76,9 +82,7 @@ npm run app:dev     # run it from source
 npm run app:build   # build the .exe and installer
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs for the current user and registers the app for `.md` and `.markdown` files. It is not code-signed, so Windows SmartScreen may warn the first time it runs.
-
-The app can only read and write Markdown files you pick in a dialog or open from Explorer. It keeps the list of those files, and its own copy of your documents, on your computer. Documents in the app are separate from those in your browser.
+The installer is written to `src-tauri/target/release/bundle/nsis/`.
 
 ## Tests
 
