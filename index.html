@@ -96,6 +96,8 @@
     body.preview-mode #preview, body.shared-view #preview { padding:56px max(24px, calc((100% - 820px) / 2)) 96px; font-size:17px; }
     .shared-banner { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--toolbar); color:var(--toolbar-text); font-size:13px; }
     .shared-banner[hidden] { display:none; }
+    .toolbar, .shared-banner { flex:none; } /* never squashed by the panes below */
+    #movedBanner span { white-space:normal; line-height:1.4; }
     .shared-banner span { margin-right:auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#cbd5e1; }
     .shared-banner strong { color:var(--toolbar-text); }
     #preview:focus { outline:none; }
@@ -142,7 +144,7 @@
       #preview .mermaid { break-inside:avoid; }
     }
     @media (max-width:1500px) { .format-toolbar .picker > button { font-size:0; gap:0; } .toolbar .compact { padding:8px; font-size:0; gap:0; } .doc-name { width:160px; } }
-    @media (max-width:800px) { body { overflow:auto; } .toolbar h1 { width:100%; } .toolbar-group { flex-wrap:wrap; } .workspace { min-height:calc(100vh - 120px); grid-template-columns:1fr; grid-template-rows:minmax(420px,1fr) minmax(420px,1fr); } .pane:first-child { border-right:0; border-bottom:1px solid var(--border); } }
+    @media (max-width:800px) { body { overflow:auto; } #movedBanner { flex-wrap:wrap; } #movedBanner span { width:100%; } .toolbar h1 { width:100%; } .toolbar-group { flex-wrap:wrap; } .workspace { min-height:calc(100vh - 120px); grid-template-columns:1fr; grid-template-rows:minmax(420px,1fr) minmax(420px,1fr); } .pane:first-child { border-right:0; border-bottom:1px solid var(--border); } }
   </style>
 </head>
 <body>
