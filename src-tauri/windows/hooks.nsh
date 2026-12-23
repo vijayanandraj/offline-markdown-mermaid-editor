@@ -4,6 +4,55 @@
 !define OLD_NAME "Offline Markdown Editor"
 !define OLD_BINARY "offline-markdown-editor.exe"
 
+; Tauri's installer and uninstaller stop at once with "Insufficient permissions to close" when a program they may not close
+; has the app's file open. It may only be a virus scanner that soon lets go, so wait up to 15 seconds for it first.
+; Anything else, such as the app itself running, is left to Tauri's own check, which asks the person what to do.
+!define WAIT_TRIES 30 ; half a second each
+
+!macro WAIT_FOR_PROTECTED_USE file name
+  Push $0
+  Push $1
+  Push $2
+  Push $3
+  Push $4
+  Push $R9
+  StrCpy $4 0
+  ${Do}
+    StrCpy $3 0
+    !insertmacro RestartManager_StartSession $R9
+    ${If} $R9 != ""
+      !insertmacro RestartManager_RegisterFile $R9 "${file}"
+      ${If} $0 = 0
+        System::Call 'RSTRTMGR::RmGetList(i $R9, *i .r1, *i .r2, p 0, *i .r3) i .r0'
+        ${If} $0 <> 234 ; ERROR_MORE_DATA: something has the file open
+          StrCpy $3 0
+        ${EndIf}
+      ${EndIf}
+      !insertmacro RestartManager_EndSession $R9
+    ${EndIf}
+    IntOp $3 $3 & ${RmRebootReasonPermissionDenied}
+    ${If} $3 = 0
+    ${OrIf} $4 >= ${WAIT_TRIES}
+      ${Break}
+    ${EndIf}
+    ${If} $4 = 0
+      DetailPrint "Waiting for another program to finish using ${name}"
+    ${EndIf}
+    IntOp $4 $4 + 1
+    Sleep 500
+  ${Loop}
+  Pop $R9
+  Pop $4
+  Pop $3
+  Pop $2
+  Pop $1
+  Pop $0
+!macroend
+
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro WAIT_FOR_PROTECTED_USE "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   ReadRegStr $R8 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\${OLD_NAME}" "InstallLocation"
   ${If} $R8 == ""
@@ -24,6 +73,7 @@
       Goto old_version_done
     ${EndIf}
     DetailPrint "Replacing ${OLD_NAME}"
+    !insertmacro WAIT_FOR_PROTECTED_USE "$R8\${OLD_BINARY}" "${OLD_NAME}"
     ; The old uninstaller stops without removing anything when something it may not close is using the program. Its own
     ; file must then stay, or the old version could no longer be uninstalled. $R7 stays empty if it cannot be started.
     StrCpy $R7 ""
@@ -39,4 +89,6 @@
     RMDir "$R8"
     old_version_done:
   ${EndIf}
+  ; Installing over an existing copy runs the same check.
+  !insertmacro WAIT_FOR_PROTECTED_USE "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
 !macroend

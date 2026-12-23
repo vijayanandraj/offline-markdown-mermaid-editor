@@ -1,6 +1,6 @@
 {
   "name": "sciepad",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "private": true,
   "description": "SciePad: a private, local-first editor for scientific and technical writing.",
   "scripts": {
