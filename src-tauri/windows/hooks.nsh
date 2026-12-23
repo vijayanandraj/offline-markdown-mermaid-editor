@@ -49,8 +49,41 @@
   Pop $0
 !macroend
 
+; Uninstalling gives .md and .markdown files back to the app that had them before, which Tauri notes while installing. But
+; installing over an existing copy makes it note SciePad itself, and uninstalling gives them back to the noted app even if
+; the person has chosen another one since. These macros keep the note right. FILE_CLASS must match the name under
+; fileAssociations in tauri.conf.json.
+!define FILE_CLASS "Markdown document"
+Var PreviousMd
+Var PreviousMarkdown
+
+; Reads the app to give the files back to, or nothing if that is unknown.
+!macro READ_PREVIOUS_APP ext result
+  ReadRegStr ${result} SHCTX "Software\Classes\.${ext}" ""
+  ${If} ${result} == "${FILE_CLASS}"
+    ReadRegStr ${result} SHCTX "Software\Classes\.${ext}" "${FILE_CLASS}_backup"
+    ${If} ${result} == "${FILE_CLASS}" ; an earlier update already lost it
+      StrCpy ${result} ""
+    ${EndIf}
+  ${EndIf}
+  ClearErrors
+!macroend
+
+!macro NOTE_PREVIOUS_APP ext value
+  WriteRegStr SHCTX "Software\Classes\.${ext}" "${FILE_CLASS}_backup" "${value}"
+!macroend
+
 !macro NSIS_HOOK_PREUNINSTALL
   !insertmacro WAIT_FOR_PROTECTED_USE "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro READ_PREVIOUS_APP "md" $PreviousMd
+  !insertmacro READ_PREVIOUS_APP "markdown" $PreviousMarkdown
+  !insertmacro NOTE_PREVIOUS_APP "md" $PreviousMd
+  !insertmacro NOTE_PREVIOUS_APP "markdown" $PreviousMarkdown
+!macroend
+
+!macro NSIS_HOOK_POSTINSTALL
+  !insertmacro NOTE_PREVIOUS_APP "md" $PreviousMd
+  !insertmacro NOTE_PREVIOUS_APP "markdown" $PreviousMarkdown
 !macroend
 
 !macro NSIS_HOOK_PREINSTALL
@@ -91,4 +124,6 @@
   ${EndIf}
   ; Installing over an existing copy runs the same check.
   !insertmacro WAIT_FOR_PROTECTED_USE "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
+  !insertmacro READ_PREVIOUS_APP "md" $PreviousMd
+  !insertmacro READ_PREVIOUS_APP "markdown" $PreviousMarkdown
 !macroend
