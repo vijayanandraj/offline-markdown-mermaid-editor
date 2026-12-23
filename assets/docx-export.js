@@ -45,6 +45,16 @@
     const spec = Array.from({ length:columns }, (_, i) => box('mc', box('mcPr', val('count', 1) + val('mcJc', ['left', 'right'].includes(aligns[i]) ? aligns[i] : 'center')))).join('');
     return box('m', box('mPr', val('plcHide', '1') + (tight ? val('cGpRule', 3) + val('cGp', 0) : '') + box('mcs', spec)) + rows.map(r => box('mr', Array.from({ length:columns }, (_, i) => box('e', r.children[i] ? slot(r.children[i]) : run('\u200b'))).join(''))).join(''));
   }
+  /* A reaction arrow stretches under its conditions, or is a plain long arrow without any. */
+  const isArrow = node => tag(node) === 'mo' && node.hasAttribute('minsize') && /[←→↔⇌⇄⇋⇒⇐]/.test(node.textContent);
+  function arrow(node, above, below) {
+    const sign = node.textContent.trim(), said = label => !!label && !!label.textContent.replace(/[\s\u200b\u2061]/g, ''), space = run('\u2005');
+    if (!said(above) && !said(below)) return space + run({ '→':'⟶', '←':'⟵', '↔':'⟷' }[sign] || sign) + space;
+    // The arrow is as wide as its label, so short labels are padded out; vertJc keeps the arrow itself on the line.
+    const label = said(above) ? above : below, letters = Math.max(...[above, below].filter(said).map(l => l.textContent.replace(/\s/g, '').length)), pad = run('\u2003'.repeat(letters < 4 ? 2 : 1));
+    const stretched = box('groupChr', box('groupChrPr', val('chr', sign) + val('pos', said(above) ? 'bot' : 'top') + val('vertJc', said(above) ? 'bot' : 'top')) + box('e', pad + slot(label) + pad));
+    return space + (said(above) && said(below) ? box('limLow', box('e', stretched) + box('lim', slot(below))) : stretched) + space;
+  }
   function convert(node) {
     const c = kids(node), text = node.textContent;
     switch (tag(node)) {
@@ -67,15 +77,16 @@
       case 'msup': return isNary(c[0]) ? row([node]) : box('sSup', box('e', slot(c[0])) + box('sup', slot(c[1])));
       case 'msub': return isNary(c[0]) ? row([node]) : box('sSub', box('e', slot(c[0])) + box('sub', slot(c[1])));
       case 'msubsup': return isNary(c[0]) ? row([node]) : box('sSubSup', box('e', slot(c[0])) + box('sub', slot(c[1])) + box('sup', slot(c[2])));
-      case 'munderover': return isNary(c[0]) ? row([node]) : box('limUpp', box('e', box('limLow', box('e', slot(c[0])) + box('lim', slot(c[1])))) + box('lim', slot(c[2])));
+      case 'munderover': if (isArrow(c[0])) return arrow(c[0], c[2], c[1]); return isNary(c[0]) ? row([node]) : box('limUpp', box('e', box('limLow', box('e', slot(c[0])) + box('lim', slot(c[1])))) + box('lim', slot(c[2])));
       case 'mover': case 'munder': {
-        if (isNary(c[0])) return row([node]); const over = tag(node) === 'mover', mark = tag(c[1]) === 'mo' ? c[1].textContent.trim() : '';
+        if (isArrow(c[0])) return tag(node) === 'mover' ? arrow(c[0], c[1], null) : arrow(c[0], null, c[1]); if (isNary(c[0])) return row([node]); const over = tag(node) === 'mover', mark = tag(c[1]) === 'mo' ? c[1].textContent.trim() : '';
         if (mark === '‾' || mark === '_') return box('bar', box('barPr', val('pos', over ? 'top' : 'bot')) + box('e', slot(c[0])));
         if (over && ACCENTS[mark] && (node.getAttribute('accent') === 'true')) return box('acc', box('accPr', val('chr', ACCENTS[mark])) + box('e', slot(c[0])));
         if (mark && c[1].getAttribute('stretchy') === 'true') return box('groupChr', box('groupChrPr', val('chr', mark) + val('pos', over ? 'top' : 'bot') + val('vertJc', over ? 'bot' : 'top')) + box('e', slot(c[0])));
         return over ? box('limUpp', box('e', slot(c[0])) + box('lim', slot(c[1]))) : box('limLow', box('e', slot(c[0])) + box('lim', slot(c[1])));
       }
       case 'mtable': return matrix(node);
+      case 'mprescripts': return box('sPre', box('sub', slot(c[1])) + box('sup', slot(c[2])) + box('e', slot(c[0])));
       case 'mphantom': return box('phant', box('phantPr', val('show', '0')) + box('e', row(c) || run('\u200b')));
       case 'menclose': {
         const notation = node.getAttribute('notation') || '', hide = ['hideTop', 'hideBot', 'hideLeft', 'hideRight'].map(name => val(name, '1')).join('');
@@ -85,20 +96,41 @@
       default: return c.length ? row(c) : run(text);
     }
   }
+  /* mhchem positions charges and counts with invisible letters and zero-width boxes. This turns its MathML into plain
+     scripts on the atom they belong to, with "mprescripts" for isotope numbers in front of one. */
+  function tidyChemistry(source) {
+    const math = source.cloneNode(true), make = (name, ...children) => { const el = document.createElementNS('http://www.w3.org/1998/Math/MathML', name); el.append(...children); return el; }, positional = /^(msub|msup|msubsup|munder|mover|munderover|mfrac|mroot)$/;
+    math.querySelectorAll('annotation, mphantom').forEach(el => el.remove());
+    const isEmpty = el => !el.textContent.replace(/[\u2061\u200b]/g, '') && tag(el) !== 'mspace';
+    const walk = node => {
+      kids(node).forEach(walk); if (!['mrow', 'math', 'semantics', 'mpadded', 'mstyle', 'mtd', 'msqrt'].includes(tag(node))) return;
+      for (const child of kids(node)) if (['mrow', 'mpadded'].includes(tag(child)) && !kids(child).some(isFence)) child.replaceWith(...child.childNodes); // flatten
+      for (const child of kids(node)) {
+        const scripts = kids(child); if (!['msub', 'msup', 'msubsup'].includes(tag(child)) || !isEmpty(scripts[0])) { if (isEmpty(child) && !positional.test(tag(child))) child.remove(); continue; }
+        const low = tag(child) === 'msup' ? null : scripts[1], high = tag(child) === 'msub' ? null : scripts.at(-1), sub = low && !isEmpty(low) ? low : null, sup = high && !isEmpty(high) ? high : null; if (!sub && !sup) { child.remove(); continue; }
+        const before = child.previousElementSibling, name = tag(before), holds = name === 'mi' || name === 'mn' || name === 'msub' || name === 'msup' || (name === 'mo' && /^[)\]}]$/.test(before.textContent)) || (name === 'mrow' && isFence(before.lastElementChild));
+        if (!holds) { const next = child.nextElementSibling; child.replaceWith(make('mprescripts', next || make('mrow'), sub || make('mrow'), sup || make('mrow'))); continue; }
+        if (name === 'msub' && sup && !sub) { child.replaceWith(make('msubsup', before.children[0].cloneNode(true), before.children[1].cloneNode(true), sup)); before.remove(); }
+        else if (sub && sup) child.replaceWith(make('msubsup', before, sub, sup)); else child.replaceWith(make(sub ? 'msub' : 'msup', before, sub || sup));
+      }
+    };
+    walk(math); return math;
+  }
   /* Returns OMML for a rendered formula. */
   function toOmml(element, display) {
-    const math = element.querySelector('math'); if (!math) return null;
+    let math = element.querySelector('math'); if (!math) return null; if (math.querySelector('mphantom')) math = tidyChemistry(math);
     const body = `<m:oMath>${convert(math)}</m:oMath>`; return display ? `<m:oMathPara><m:oMathParaPr>${val('jc', 'center')}</m:oMathParaPr>${body}</m:oMathPara>` : body;
   }
 
   /* ---------- Document ---------- */
   const TWIPS = { cm:567, mm:56.7, in:1440, pt:20, em:240 };
   const BLOCKS = /^(p|div|h[1-6]|ul|ol|pre|table|blockquote|hr|section|article|header|footer|details|summary|figure|figcaption|center|dl|dt|dd)$/;
-  async function build(preview, { imageRun, diagramRun }) {
+  async function build(preview, { imageRun, diagramRun, structureRun }) {
     const D = root.docx, numbering = [], exam = !!preview.querySelector('.marks');
     const LETTERS = exam ? [[D.LevelFormat.DECIMAL, '%1.'], [D.LevelFormat.LOWER_LETTER, '(%1)'], [D.LevelFormat.LOWER_ROMAN, '(%1)']] : [[D.LevelFormat.DECIMAL, '%1.']];
     const paragraph = (children, context = {}, options = {}) => new D.Paragraph({ children, spacing:{ after:context.tight ? 40 : 120 }, ...(context.indent ? { indent:{ left:context.indent } } : {}), ...(context.align ? { alignment:context.align } : {}), ...options });
-    function equation(element, display) {
+    async function equation(element, display) {
+      const drawing = element.querySelector('svg.chem'); if (drawing) { try { const { width, height } = drawing.viewBox.baseVal, scale = Math.min(.93, 590 / width); return await structureRun(drawing, Math.round(width * scale), Math.round(height * scale)); } catch (error) { console.warn('Could not add a structure to the Word file:', error); } }
       try { const xml = toOmml(element, display); if (xml) return D.ImportedXmlComponent.fromXmlString(xml).root[0]; } catch (error) { console.warn('Could not convert a formula for Word:', error); }
       return new D.TextRun({ text:element.dataset.tex || element.textContent, font:'Courier New' });
     }
@@ -107,7 +139,7 @@
       for (const node of nodes) {
         if (node.nodeType === Node.TEXT_NODE) { const text = node.data.replace(/\s+/g, ' '); if (text) out.push(new D.TextRun({ text, ...style })); continue; }
         if (node.nodeType !== Node.ELEMENT_NODE) continue; const name = node.localName;
-        if (node.classList.contains('math')) out.push(equation(node, false));
+        if (node.classList.contains('math')) out.push(await equation(node, false));
         else if (node.classList.contains('marks')) out.push(new D.TextRun({ children:[new D.PositionalTab({ alignment:D.PositionalTabAlignment.RIGHT, relativeTo:D.PositionalTabRelativeTo.MARGIN, leader:D.PositionalTabLeader.NONE }), node.textContent.replace(/ /g, '\u00a0')], ...style, bold:true }));
         else if (name === 'br') out.push(new D.TextRun({ break:1 }));
         else if (name === 'input') out.push(new D.TextRun({ text:node.checked ? '☑ ' : '☐ ', font:'Segoe UI Symbol' }));
@@ -130,7 +162,7 @@
         // Word centres a formula that has a paragraph to itself; an invisible character keeps it in line.
         if (nodes.length && nodes.every(node => node.nodeType === Node.ELEMENT_NODE && node.classList.contains('math'))) runs.push(new D.TextRun('\u200b'));
         out.push(paragraph(runs, context, first ? options : {})); line = []; first = false; };
-      for (const node of nodes) { if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('math-display')) { await flush(first && !!options.numbering); out.push(paragraph([equation(node, true)], context, { alignment:D.AlignmentType.CENTER })); } else line.push(node); }
+      for (const node of nodes) { if (node.nodeType === Node.ELEMENT_NODE && node.classList.contains('math-display')) { await flush(first && !!options.numbering); out.push(paragraph([await equation(node, true)], context, { alignment:D.AlignmentType.CENTER })); } else line.push(node); }
       await flush(first && !!options.numbering); return out;
     }
     async function list(element, context) {
@@ -156,7 +188,7 @@
         if (!isBlock(node)) { loose.push(node); continue; } await flush(); const name = node.localName, is = cls => node.classList.contains(cls);
         // A list item that opens with something other than text still needs its number.
         if (options.numbering && name !== 'p') out.push(paragraph([], { ...context, tight:true }, take()));
-        if (is('math-display')) out.push(paragraph([equation(node, true)], context, { alignment:D.AlignmentType.CENTER }));
+        if (is('math-display')) out.push(paragraph([await equation(node, true)], context, { alignment:D.AlignmentType.CENTER }));
         else if (is('page-break')) out.push(new D.Paragraph({ children:[new D.PageBreak()] }));
         else if (is('working-space')) { const [, size, unit] = /([\d.]+)(\w+)/.exec(node.style.height) || [0, 1, 'cm']; out.push(new D.Paragraph({ children:[], spacing:{ line:Math.round(size * (TWIPS[unit] || 38)), lineRule:D.LineRuleType.EXACT } })); }
         else if (is('mermaid')) { try { out.push(paragraph([await diagramRun(node)], {}, { alignment:D.AlignmentType.CENTER })); } catch (error) { console.warn('Could not embed Mermaid diagram in DOCX:', error); out.push(paragraph([new D.TextRun(node.textContent)])); } }

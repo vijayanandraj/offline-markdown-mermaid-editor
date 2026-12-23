@@ -16,6 +16,10 @@
 #preview:has(.marks) table { display:table; }
 #preview thead:not(:has(th:not(:empty))) { display:none; }
 
+/* Chemical structures: sized in em, so they follow the text around them */
+.chem { max-width:100%; overflow:visible; }
+#preview .math-display { text-align:center; } #preview .math-display .chem { height:auto; }
+
 /* Formula editor */
 .math-dialog { width:min(760px, calc(100vw - 32px)); max-height:calc(100vh - 32px); padding:0; border:1px solid var(--border); border-radius:10px; background:var(--panel); color:var(--text); box-shadow:0 20px 48px rgba(0,0,0,.3); }
 .math-dialog::backdrop { background:rgba(15,23,42,.45); }
@@ -30,6 +34,8 @@
 .math-dialog .math-tabs button { padding:5px 9px; border-color:transparent; }
 .math-dialog .math-tabs button[aria-selected="true"] { border-color:var(--accent); background:color-mix(in srgb, var(--accent) 14%, var(--panel)); color:var(--accent); }
 .math-tiles { display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; height:216px; overflow:auto; padding:10px 16px; }
+.math-dialog.chemistry { width:min(900px, calc(100vw - 32px)); }
+.math-dialog.chemistry .math-tiles { height:250px; } .math-dialog .math-tiles .chem { max-height:86px; font-size:10.5px; } .math-dialog .math-preview .chem { font-size:16px; }
 .math-dialog .math-tiles button { min-width:52px; min-height:46px; padding:5px 10px; font-size:14px; }
 .math-work { display:grid; gap:5px; padding:4px 16px 14px; }
 .math-work label, .math-label { color:var(--muted); font-size:12px; }

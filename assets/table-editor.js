@@ -84,7 +84,7 @@
   function wrap(mark) { const input = at(S.row, S.column); if (!input) return; const { selectionStart:a, selectionEnd:b, value } = input; input.setRangeText(mark + (value.slice(a, b) || 'text') + mark, a, b, 'end'); if (a === b) input.setSelectionRange(a + mark.length, a + mark.length + 4); edited(input); }
   function formula() {
     const row = S.row, column = S.column, input = at(row, column); if (!input) return; flush(); const { selectionStart:a, selectionEnd:b, value } = input, here = root.MathText.find(value).find(f => a >= f.start && a <= f.end);
-    root.MathEditor.open({ tex:here ? here.tex : value.slice(a, b).trim(), inline:true, isNew:!here, onApply:({ tex }) => { const cell = at(row, column); cell.focus(); cell.setRangeText(`$${tex.replace(/\n/g, ' ')}$`, here ? here.start : a, here ? here.end : b, 'end'); edited(cell); } });
+    root.MathEditor.open({ tex:here ? here.tex : value.slice(a, b).trim(), inline:true, isNew:!here, onApply:({ tex }) => { const cell = at(row, column); cell.focus(); cell.setRangeText(root.MathText.write(tex, false, { previous:here }), here ? here.start : a, here ? here.end : b, 'end'); edited(cell); } });
   }
   function paste(event) {
     const input = event.target; if (!input.matches('textarea')) return; const block = Tables.readClipboard(event.clipboardData.getData('text/plain')); if (!block) return; event.preventDefault(); const { row, column } = S;

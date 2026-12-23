@@ -9,11 +9,13 @@
   <script src="./vendor/mermaid.min.js"></script>
   <script src="./vendor/docx.iife.js"></script>
   <script src="./vendor/katex/katex.min.js"></script>
+  <script src="./vendor/katex/mhchem.min.js"></script>
   <script src="./assets/icons.js"></script>
   <script src="./assets/dialogs.js"></script>
   <script src="./assets/desktop.js"></script>
   <script src="./assets/diagram-models.js"></script>
   <script src="./assets/diagram-studio.js"></script>
+  <script src="./assets/chemfig.js"></script>
   <script src="./assets/math.js"></script>
   <script src="./assets/math-editor.js"></script>
   <script src="./assets/tables.js"></script>
@@ -153,6 +155,7 @@
           <button type="button" data-document-template="copilot" data-icon="copilot">GitHub Copilot instructions</button>
           <button type="button" data-document-template="claude" data-icon="claude">Claude project instructions</button>
           <button type="button" data-document-template="exam" data-icon="exam">Maths exam paper</button>
+          <button type="button" data-document-template="chemistry" data-icon="flask">Chemistry exam paper</button>
           <button type="button" data-document-template="lld" data-icon="blueprint">Low-level design document</button>
         </div></div>
     </div>
@@ -178,9 +181,10 @@
         <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
         <button type="button" data-action="quote" data-icon="quote" data-icon-size="17" title="Block quote" aria-label="Block quote"></button><button type="button" data-action="bullets" data-icon="bullets" data-icon-size="17" title="Bullet list" aria-label="Bullet list"></button><button type="button" data-action="numbered" data-icon="numbered" data-icon-size="17" title="Numbered list" aria-label="Numbered list"></button><button type="button" data-action="link" data-icon="link" data-icon-size="17" title="Insert link" aria-label="Insert link"></button><span class="separator"></span>
         <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table editor" aria-label="Table editor"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
-        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths and exam papers" aria-label="Maths and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths and exam papers" hidden>
+        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, chemistry, and exam papers" aria-label="Maths, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, chemistry, and exam papers" hidden>
           <button id="editFormulaButton" type="button" data-icon="wand" hidden>Edit formula at cursor</button>
           <button type="button" data-math="formula" data-icon="math" title="Formula editor (Ctrl+M)">Formula editor…</button>
+          <button type="button" data-math="chemistry" data-icon="flask" title="Equations and structures (Ctrl+Shift+M)">Chemistry editor…</button>
           <p>For exam papers</p>
           <button type="button" data-math="marks" data-icon="marks">Marks</button>
           <button type="button" data-math="space" data-icon="space">Working space</button>
@@ -395,6 +399,83 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
    3. $(2, -1)$
 4. $\left[x^3 + x\right]_0^2 = 10$
 5. $BC^2 = 7^2 + 9^2 - 2(7)(9)\cos 60^\circ = 67$, so $BC = \sqrt{67}\text{ cm}$` },
+      chemistry: { name:'Chemistry exam paper', markdown:String.raw`# [School name]
+
+## Chemistry — [Paper title]
+
+| | |
+| --- | --- |
+| **Name:** | **Class:** |
+| **Date:** | **Time allowed:** 45 minutes |
+
+**Total: 15 marks**
+
+- Answer **all** questions and show your working.
+- Relative atomic masses: H = 1, C = 12, O = 16
+
+---
+
+## Section A
+
+1. Balance this equation: $\ce{Fe2O3 + CO -> Fe + CO2}$ [2 marks]
+
+   \vspace{1.5cm}
+
+2. Silver nitrate solution is added to sodium chloride solution. Write an ionic equation, with state symbols, for the reaction. [2 marks]
+
+   \vspace{2cm}
+
+3. This is the structure of ethanoic acid.
+
+   $$
+   \chemfig{H-C(-[2]H)(-[6]H)-C(=[1]O)-[7]O-H}
+   $$
+
+   1. Name its functional group. [1 mark]
+   2. Write its molecular formula. [1 mark]
+   3. Calculate its relative molecular mass. [1 mark]
+
+   \vspace{3cm}
+
+\newpage
+
+## Section B
+
+4. Ammonia is made in this reversible reaction.
+
+   $$
+   \ce{N2(g) + 3H2(g) <=>[Fe][450 ^\circ C] 2NH3(g)} \qquad \Delta H = \pu{-92 kJ mol-1}
+   $$
+
+   Explain what happens to the yield of ammonia when the temperature is raised. [3 marks]
+
+   \vspace{4cm}
+
+5. $\pu{25.0 cm3}$ of sodium hydroxide solution is neutralised by $\pu{20.0 cm3}$ of $\pu{0.100 mol dm-3}$ hydrochloric acid. Calculate the concentration of the sodium hydroxide. [3 marks]
+
+   \vspace{4cm}
+
+6. Ethene reacts with hydrogen. Name the product and the type of reaction. [2 marks]
+
+   $$
+   \schemestart \chemfig{C(-[3]H)(-[5]H)=C(-[1]H)-[7]H} \+ \chemfig{H-H} \arrow{->[Ni]} \schemestop
+   $$
+
+   \vspace{2cm}
+
+\newpage
+
+## Answers
+
+1. $\ce{Fe2O3 + 3CO -> 2Fe + 3CO2}$
+2. $\ce{Ag+(aq) + Cl-(aq) -> AgCl(s)}$
+3. Ethanoic acid
+   1. Carboxyl group (it is a carboxylic acid)
+   2. $\ce{C2H4O2}$
+   3. $(2 \times 12) + (4 \times 1) + (2 \times 16) = 60$
+4. The forward reaction is exothermic, so the equilibrium shifts to the left, in the endothermic direction. The yield falls.
+5. $n(\ce{HCl}) = 0.0200 \times 0.100 = \pu{2.00E-3 mol}$, so $c(\ce{NaOH}) = \dfrac{2.00 \times 10^{-3}}{0.0250} = \pu{0.0800 mol dm-3}$
+6. Ethane, by an addition reaction (hydrogenation)` },
       lld: { name:'Low-level design document', markdown:[
         '# [Feature name] — Low-level design', '',
         '## Goal', '',
@@ -584,20 +665,17 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     }
     /* ---- Formulas ---- */
     function formulaAtCursor() { const at = editor.selectionStart; return MathText.find(editor.value).find(formula => at >= formula.start && at <= formula.end); }
-    function displayFormula(tex, indent='') { return ['$$', ...tex.split('\n'), '$$'].join('\n' + indent); }
     function editFormula(formula) {
       MathEditor.open({ tex:formula.tex, display:formula.display, isNew:false, onApply:({ tex, display }) => {
-        let text = display ? formula.fence && formula.display ? [formula.fence + 'math', ...tex.split('\n'), formula.fence].join('\n' + formula.indent) : displayFormula(tex, formula.indent) : `$${tex.replace(/\n/g, ' ')}$`;
-        // Keep a one-line $$formula$$ on one line unless it was given line breaks.
-        if (display && formula.display && formula.raw && !formula.raw.includes('\n') && !tex.includes('\n')) text = `$$${tex}$$`;
-        editor.setRangeText(text, formula.start, formula.end, 'end'); refreshEditor(); setSaveStatus('Formula updated');
+        editor.setRangeText(MathText.write(tex, display, { indent:formula.indent, previous:formula }), formula.start, formula.end, 'end'); refreshEditor(); setSaveStatus('Formula updated');
       } });
     }
-    function newFormula() {
+    /* kind is 'maths' or 'chemistry'; a formula at the cursor opens for editing instead. */
+    function newFormula(kind) {
       const here = formulaAtCursor(); if (here) { editFormula(here); return; } const start = editor.selectionStart, end = editor.selectionEnd;
-      MathEditor.open({ tex:editor.value.slice(start, end).trim(), onApply:({ tex, display }) => {
+      MathEditor.open({ tex:editor.value.slice(start, end).trim(), kind, onApply:({ tex, display }) => {
         editor.setSelectionRange(start, end); const indent = listIndent();
-        if (display) insertBlock(displayFormula(tex, indent), indent); else replaceSelection(`$${tex.replace(/\n/g, ' ')}$`); setSaveStatus('Formula inserted');
+        if (display) insertBlock(MathText.write(tex, true, { indent }), indent); else replaceSelection(MathText.write(tex, false)); setSaveStatus('Formula inserted');
       } });
     }
     /* The spaces that keep a new line inside the list item at the cursor. */
@@ -831,6 +909,15 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       const type = contentType.includes('jpeg') || contentType.includes('jpg') ? 'jpg' : contentType.includes('gif') ? 'gif' : 'png';
       return new docx.ImageRun({ data, type, transformation:{ width, height } });
     }
+    /* Draws a chemical structure in black at print sharpness. */
+    async function structureImageRun(svg, width, height) {
+      const copy = svg.cloneNode(true), scale = 4; copy.setAttribute('width', width * scale); copy.setAttribute('height', height * scale); copy.setAttribute('style', 'color:#000');
+      const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)], { type:'image/svg+xml' }));
+      try {
+        const image = new Image(); await new Promise((resolve, reject) => { image.onload = resolve; image.onerror = reject; image.src = url; });
+        const canvas = document.createElement('canvas'); canvas.width = width * scale; canvas.height = height * scale; canvas.getContext('2d').drawImage(image, 0, 0); return imageRunFromUrl(canvas.toDataURL('image/png'), width, height);
+      } finally { URL.revokeObjectURL(url); }
+    }
     async function mermaidImageRun(holder) {
       const svg = holder.matches('svg') ? holder : holder.querySelector('svg');
       if (!svg) return null;
@@ -850,7 +937,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       if (!window.docx) { setSaveStatus('DOCX support could not be loaded'); return; }
       docxButton.disabled = true; setSaveStatus('Preparing DOCX…');
       try {
-        const documentFile = await DocxExport.build(preview, { imageRun:imageRunFromUrl, diagramRun:async holder => { const run = await mermaidImageRun(holder); if (!run) throw new Error('No diagram'); return run; } });
+        const documentFile = await DocxExport.build(preview, { imageRun:imageRunFromUrl, diagramRun:async holder => { const run = await mermaidImageRun(holder); if (!run) throw new Error('No diagram'); return run; }, structureRun:structureImageRun });
         const saved = await saveBlob(await docx.Packer.toBlob(documentFile), fileBaseName() + '.docx'); setSaveStatus(saved ? 'DOCX saved' : 'DOCX export cancelled');
       } catch (error) { console.error('DOCX export error:', error); setSaveStatus('Could not export DOCX'); }
       finally { docxButton.disabled = false; }
@@ -864,7 +951,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
       if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
       const { action, math } = event.target.closest('button')?.dataset || {};
-      if (math) { closeMenus(); if (math === 'formula') newFormula(); else insertExamPiece(math); return; }
+      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (math === 'chemistry') newFormula('chemistry'); else insertExamPiece(math); return; }
       if (!action) return;
       if (action === 'math') { toggleMenu(mathButton, mathMenu); return; }
       if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }
@@ -915,7 +1002,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     document.getElementById('previewButton').addEventListener('click', () => setPreviewMode(true));
     exitPreviewButton.addEventListener('click', () => setPreviewMode(false));
     editor.addEventListener('input', renderMarkdown); editor.addEventListener('scroll', syncPreviewScroll, {passive:true});
-    editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm') { event.preventDefault(); newFormula(); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
+    editor.addEventListener('keydown', event => { if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') { event.preventDefault(); wrap('**'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'i') { event.preventDefault(); wrap('*'); } if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'm') { event.preventDefault(); newFormula(event.shiftKey ? 'chemistry' : 'maths'); } if (event.key === 'Tab') { event.preventDefault(); replaceSelection('  '); } });
     themeButton.addEventListener('click', () => { const dark = document.body.classList.toggle('dark'); try { localStorage.setItem(THEME_KEY, dark ? 'dark' : 'light'); } catch (_) {} updateThemeButton(); configureMermaid(); renderMarkdown(); });
     document.getElementById('clearButton').addEventListener('click', clearDocument); document.getElementById('pdfButton').addEventListener('click', exportPdf); docxButton.addEventListener('click', exportDocx); document.getElementById('copyButton').addEventListener('click', copyHtml);
     if (desktop) {

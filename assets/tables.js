@@ -22,7 +22,7 @@
     const maths = root.MathText?.find(text) || []; let out = '', at = 0;
     // A "\|" cannot be written inside a table: in a formula it means a norm bar, elsewhere just a "|".
     const tidy = (part, formula) => part.replace(/(?<!\\)((?:\\\\)*)\\\|/g, formula ? '$1\\Vert ' : '$1|').replace(/\s*\n\s*/g, formula ? ' ' : '<br>');
-    for (const { start, end } of maths) { out += tidy(text.slice(at, start), false) + tidy(text.slice(start, end), true); at = end; }
+    for (const { start, end, tex } of maths) { out += tidy(text.slice(at, start), false) + (root.MathText.isChemistry(tex) ? text.slice(start, end).replace(/\s*\n\s*/g, ' ') : tidy(text.slice(start, end), true)); at = end; }
     out = (out + tidy(text.slice(at), false)).trim().replace(/^(?:<br>)+|(?:<br>)+$/g, '');
     // A lone backslash at the end would escape the cell's closing pipe.
     return out.replace(/\|/g, '\\|').replace(/(?<!\\)(?:\\\\)*\\$/, '$&\\');
