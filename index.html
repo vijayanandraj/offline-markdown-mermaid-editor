@@ -180,6 +180,7 @@
     <a class="github-star compact" data-icon="star" href="https://github.com/vijayanandraj/sciepad" target="_blank" rel="noopener noreferrer" title="Star on GitHub" aria-label="Star SciePad on GitHub">Star</a>
   </header>
   <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" data-icon="pencil" title="Save this document to your browser and edit it">Edit a copy</button></div>
+  <div id="movedBanner" class="shared-banner" role="status" hidden><span id="movedText">SciePad has a new address: <strong>sciepad.vercel.app</strong>. Documents you saved here can be copied there.</span><button id="moveButton" type="button" data-icon="documents">Copy my documents there</button><button id="movedDismiss" type="button">Not now</button></div>
   <main class="workspace">
     <section class="pane" aria-label="Source">
       <div class="pane-header"><span title="Plain text with Markdown and LaTeX">Source</span><span id="editorStatus">0 words · 0 characters</span></div>
@@ -242,7 +243,10 @@
     // Share links carry the compressed document in the URL fragment, which browsers never send to the server.
     const SHARE_PREFIX = '#view=';
     const LONG_LINK_LENGTH = 8000;
-    const HOSTED_EDITOR = 'https://offline-markdown-mermaid-editor.vercel.app/'; // share links made in the Windows app open here
+    const HOME = 'https://sciepad.vercel.app'; // share links made in the Windows app open here
+    // The first address. It keeps working, because older share links use it and browsers store documents separately for each address.
+    const FORMER_HOME = 'https://offline-markdown-mermaid-editor.vercel.app';
+    const MOVED_KEY = 'sciepad-moved-notice-v1';
     const desktop = window.Desktop;
     const DEFAULT_MARKDOWN = String.raw`# Welcome to SciePad
 
@@ -873,7 +877,7 @@ flowchart LR
       if (!desktop && location.protocol === 'file:') { setSaveStatus('Share links need the hosted editor — open it from its web address'); return; }
       if (!window.CompressionStream) { setSaveStatus('This browser cannot create share links'); return; }
       try {
-        const link = (desktop ? HOSTED_EDITOR : location.origin + location.pathname) + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
+        const link = (desktop || location.origin === FORMER_HOME ? HOME + '/' : location.origin + location.pathname) + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
         await copyText(link);
         const size = `${Math.ceil(link.length / 1024)} KB`;
         setSaveStatus(link.length > LONG_LINK_LENGTH ? `Share link copied (${size}) — long links may be cut off by chat or email apps` : `Read-only share link copied (${size})`);
@@ -985,6 +989,36 @@ flowchart LR
       try { for (const [id, link] of unsaved) if (!await writeLink(link, documentText(id))) return false; return true; }
       catch (error) { setSaveStatus(`Could not save file: ${error}`); return false; }
     }
+    /* ---- Moving to the new address ---- */
+    /* At the old address: opens the new one and hands it a copy of every document. Nothing is removed here. */
+    function copyToNewAddress() {
+      const target = window.open(HOME + '/#receive', '_blank'), text = document.getElementById('movedText'); if (!target) { text.textContent = 'Your browser blocked the new tab. Allow pop-ups for this page, then try again.'; return; }
+      text.textContent = 'Copying your documents…';
+      window.addEventListener('message', event => {
+        if (event.origin !== HOME || event.source !== target) return;
+        if (event.data?.type === 'sciepad:ready') target.postMessage({ type:'sciepad:documents', documents:library.map(doc => ({ id:doc.id, name:doc.name, updatedAt:doc.updatedAt, content:documentText(doc.id) })) }, HOME);
+        if (event.data?.type === 'sciepad:received') { const { copied, failed } = event.data; text.textContent = failed ? `Copied ${copied} documents, but ${failed} did not fit. They are all still here.` : `All your documents are now at ${new URL(HOME).host}. This copy is still here too.`; document.getElementById('moveButton').hidden = true; document.getElementById('movedDismiss').textContent = 'Close'; }
+      });
+    }
+    /* At the new address: accepts documents only from the old one, in the tab it opened. */
+    function receiveDocuments() {
+      history.replaceState(null, '', location.pathname); if (!window.opener) return; const sender = window.opener;
+      window.addEventListener('message', event => {
+        if (event.origin !== FORMER_HOME || event.source !== sender || event.data?.type !== 'sciepad:documents' || !Array.isArray(event.data.documents)) return; let copied = 0, failed = 0, latest = null;
+        for (const doc of event.data.documents) {
+          if (typeof doc?.id !== 'string' || !/^[a-z0-9]+$/i.test(doc.id) || typeof doc.content !== 'string') { failed++; continue; }
+          const name = String(doc.name || 'Untitled').slice(0, 120), updatedAt = Number(doc.updatedAt) || Date.now(), known = library.find(entry => entry.id === doc.id);
+          try {
+            if (known && documentText(known.id) === doc.content) { copied++; continue; } // already copied earlier
+            const entry = { id:known ? createDocument(`${name} (old address)`, doc.content).id : doc.id, name:known ? `${name} (old address)` : name, updatedAt };
+            if (!known) { localStorage.setItem(DOC_PREFIX + entry.id, doc.content); library.push(entry); writeLibrary(); } copied++; if (!latest || updatedAt > latest.updatedAt) latest = entry;
+          } catch (_) { library = readLibrary(); failed++; }
+        }
+        if (latest) openDocument(latest.id); setSaveStatus(`${copied} document${copied === 1 ? '' : 's'} copied from the old address`); sender.postMessage({ type:'sciepad:received', copied, failed }, FORMER_HOME);
+      });
+      sender.postMessage({ type:'sciepad:ready' }, FORMER_HOME);
+    }
+    function dismissMoved() { document.getElementById('movedBanner').hidden = true; try { localStorage.setItem(MOVED_KEY, 'seen'); } catch (_) {} }
     function renderLibrary() {
       const items = [...library].sort((a, b) => b.updatedAt - a.updatedAt).map(doc => {
         const item = document.createElement('li'); item.className = 'library-item' + (doc.id === currentId ? ' current' : '');
@@ -1141,9 +1175,10 @@ flowchart LR
       });
     }
     window.marked?.use(MathText.extension);
+    document.getElementById('moveButton').addEventListener('click', copyToNewAddress); document.getElementById('movedDismiss').addEventListener('click', dismissMoved);
     Icons.apply(); DiagramStudio.configure({ saveBlob }); TableEditor.configure({ renderCell:(element, text) => renderInto(element, text, true) });
     if (location.hash.startsWith(SHARE_PREFIX)) openSharedView(location.hash.slice(SHARE_PREFIX.length));
-    else { restoreState(); renderMarkdown(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); }
+    else { restoreState(); renderMarkdown(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); if (location.hash === '#receive' && location.origin === HOME) receiveDocuments(); if (location.origin === FORMER_HOME) { let seen = null; try { seen = localStorage.getItem(MOVED_KEY); } catch (_) {} document.getElementById('movedBanner').hidden = !!seen; } }
   })();
   </script>
 </body>

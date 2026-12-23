@@ -1,7 +1,7 @@
 <p align="center"><img src="src-tauri/icons/128x128.png" width="88" alt=""></p>
 <h1 align="center">SciePad</h1>
 <p align="center">A free, private editor for scientific and technical writing.</p>
-<p align="center"><b><a href="https://offline-markdown-mermaid-editor.vercel.app">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
+<p align="center"><b><a href="https://sciepad.vercel.app">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
 
 ![SciePad with a document on the left and the finished page on the right, showing a formula, a reaction equation, and the structure of aspirin](docs/images/editor.png)
 
@@ -20,7 +20,7 @@ Export to **PDF**, or to **Word** with equations that can still be edited there.
 
 **Start from a template:** research paper, lab report, maths exam, chemistry exam, low-level design, and instructions for AI coding assistants.
 
-> SciePad was called "Offline Markdown Editor" until version 1.2. Your documents carry over.
+> SciePad was called "Offline Markdown Editor" until version 1.2, at offline-markdown-mermaid-editor.vercel.app. That address still works. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
 
 ## Molecules
 
