@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Offline Markdown Editor</title>
+  <title>SciePad</title>
+  <meta name="description" content="SciePad is a free, private editor for scientific and technical writing: formulas, chemistry, tables, diagrams, and exam papers, with PDF and Word export.">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <script src="./vendor/marked.umd.js"></script>
   <script src="./vendor/purify.min.js"></script>
   <script src="./vendor/mermaid.min.js"></script>
@@ -17,12 +19,15 @@
   <script src="./assets/diagram-studio.js"></script>
   <script src="./assets/chemfig.js"></script>
   <script src="./assets/math.js"></script>
+  <script src="./assets/structure-model.js"></script>
+  <script src="./assets/structure-editor.js"></script>
   <script src="./assets/math-editor.js"></script>
   <script src="./assets/tables.js"></script>
   <script src="./assets/table-editor.js"></script>
   <script src="./assets/docx-export.js"></script>
   <link rel="stylesheet" href="./vendor/katex/katex.min.css">
   <link rel="stylesheet" href="./assets/diagram-studio.css">
+  <link rel="stylesheet" href="./assets/structure-editor.css">
   <link rel="stylesheet" href="./assets/math.css">
   <link rel="stylesheet" href="./assets/table-editor.css">
   <style>
@@ -65,7 +70,7 @@
     .ask-buttons .primary { border-color:#1d4ed8; background:#2563eb; color:#fff; } .ask-buttons .primary:hover { background:#1d4ed8; }
     .ask-buttons .danger { border-color:#b91c1c; background:#dc2626; color:#fff; } .ask-buttons .danger:hover { background:#b91c1c; }
     .toolbar { min-height:58px; display:flex; align-items:center; gap:10px; padding:10px 14px; flex-wrap:wrap; background:var(--toolbar); color:var(--toolbar-text); border-bottom:1px solid var(--border); }
-    .toolbar h1 { margin:0; font-size:18px; font-weight:650; }
+    .toolbar h1 { display:flex; align-items:center; gap:7px; margin:0; font-size:18px; font-weight:650; }
     .toolbar .status { flex:1 1 90px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#cbd5e1; }
     .doc-name { width:200px; min-width:0; border:1px solid #4b5563; border-radius:6px; padding:7px 9px; background:#1f2937; color:#fff; font:inherit; font-size:14px; }
     .doc-name:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
@@ -142,7 +147,7 @@
 </head>
 <body>
   <header class="toolbar">
-    <h1>Markdown Editor</h1>
+    <h1 data-icon="logo" data-icon-size="24" title="An editor for scientific and technical writing">SciePad</h1>
     <input id="docName" class="doc-name" type="text" aria-label="Document name" maxlength="120" spellcheck="false">
     <span id="saveStatus" class="status" aria-live="polite">Saved locally</span>
     <div class="toolbar-group">
@@ -151,12 +156,14 @@
       <button id="saveAsButton" type="button" data-icon="save" title="Save to a file on disk (Ctrl+S saves again)">Save as…</button>
       <div class="picker"><button id="templateButton" type="button" data-icon="template" title="Start from a document template" aria-expanded="false" aria-controls="templateMenu">Template</button>
         <div id="templateMenu" class="menu" role="group" aria-label="Document templates" hidden>
+          <button type="button" data-document-template="paper" data-icon="documents">Research paper</button>
+          <button type="button" data-document-template="lab" data-icon="flask">Lab report</button>
+          <button type="button" data-document-template="exam" data-icon="exam">Maths exam paper</button>
+          <button type="button" data-document-template="chemistry" data-icon="molecule">Chemistry exam paper</button>
+          <button type="button" data-document-template="lld" data-icon="blueprint">Low-level design document</button>
           <button type="button" data-document-template="skill" data-icon="skill">Agent skill (SKILL.md)</button>
           <button type="button" data-document-template="copilot" data-icon="copilot">GitHub Copilot instructions</button>
           <button type="button" data-document-template="claude" data-icon="claude">Claude project instructions</button>
-          <button type="button" data-document-template="exam" data-icon="exam">Maths exam paper</button>
-          <button type="button" data-document-template="chemistry" data-icon="flask">Chemistry exam paper</button>
-          <button type="button" data-document-template="lld" data-icon="blueprint">Low-level design document</button>
         </div></div>
     </div>
     <div class="toolbar-group">
@@ -170,12 +177,12 @@
       <button id="copyButton" class="compact" type="button" data-icon="html" title="Copy the rendered HTML" aria-label="Copy the rendered HTML">Copy HTML</button>
       <button id="shareButton" class="compact" type="button" data-icon="share" title="Copy a read-only link to this document (the document travels inside the link)" aria-label="Copy a read-only share link">Share link</button>
     </div>
-    <a class="github-star compact" data-icon="star" href="https://github.com/vijayanandraj/offline-markdown-mermaid-editor" target="_blank" rel="noopener noreferrer" title="Star on GitHub" aria-label="Star Offline Markdown Mermaid Editor on GitHub">Star</a>
+    <a class="github-star compact" data-icon="star" href="https://github.com/vijayanandraj/sciepad" target="_blank" rel="noopener noreferrer" title="Star on GitHub" aria-label="Star SciePad on GitHub">Star</a>
   </header>
   <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" data-icon="pencil" title="Save this document to your browser and edit it">Edit a copy</button></div>
   <main class="workspace">
-    <section class="pane" aria-label="Markdown source">
-      <div class="pane-header"><span>Markdown</span><span id="editorStatus">0 words · 0 characters</span></div>
+    <section class="pane" aria-label="Source">
+      <div class="pane-header"><span title="Plain text with Markdown and LaTeX">Source</span><span id="editorStatus">0 words · 0 characters</span></div>
       <div class="format-toolbar" aria-label="Formatting toolbar">
         <button type="button" data-action="h1" data-icon="h1" data-icon-size="17" title="Heading 1" aria-label="Heading 1"></button><button type="button" data-action="h2" data-icon="h2" data-icon-size="17" title="Heading 2" aria-label="Heading 2"></button><button type="button" data-action="h3" data-icon="h3" data-icon-size="17" title="Heading 3" aria-label="Heading 3"></button><span class="separator"></span>
         <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
@@ -184,6 +191,7 @@
         <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, chemistry, and exam papers" aria-label="Maths, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, chemistry, and exam papers" hidden>
           <button id="editFormulaButton" type="button" data-icon="wand" hidden>Edit formula at cursor</button>
           <button type="button" data-math="formula" data-icon="math" title="Formula editor (Ctrl+M)">Formula editor…</button>
+          <button type="button" data-math="draw" data-icon="molecule" title="Draw a molecule by drag and drop">Draw structure…</button>
           <button type="button" data-math="chemistry" data-icon="flask" title="Equations and structures (Ctrl+Shift+M)">Chemistry editor…</button>
           <p>For exam papers</p>
           <button type="button" data-math="marks" data-icon="marks">Marks</button>
@@ -202,10 +210,10 @@
         </div></div>
       </div>
       <input id="imageInput" class="sr-only" type="file" accept="image/*">
-      <textarea id="editor" aria-label="Markdown editor" spellcheck="true" placeholder="Type or paste Markdown here..."></textarea>
+      <textarea id="editor" aria-label="Document source" spellcheck="true" placeholder="Start writing, or choose a template..."></textarea>
     </section>
-    <section class="pane" aria-label="Rendered preview">
-      <div class="pane-header"><span>Live preview</span><span>Sanitized HTML</span></div>
+    <section class="pane" aria-label="Page">
+      <div class="pane-header"><span>Page</span><span>Double-click to edit</span></div>
       <article id="preview" aria-live="polite" tabindex="-1"></article>
       <button id="diagramEditButton" class="diagram-edit" type="button" data-icon="wand" hidden>Edit diagram</button>
     </section>
@@ -224,6 +232,7 @@
   <script>
   (() => {
     'use strict';
+    // These names predate SciePad. Changing them would hide documents people have already saved.
     const STORAGE_KEY = 'offline-markdown-editor-content-v1'; // legacy single-document key, migrated into the library
     const LIBRARY_KEY = 'offline-markdown-editor-library-v1';
     const CURRENT_KEY = 'offline-markdown-editor-current-v1';
@@ -235,52 +244,166 @@
     const LONG_LINK_LENGTH = 8000;
     const HOSTED_EDITOR = 'https://offline-markdown-mermaid-editor.vercel.app/'; // share links made in the Windows app open here
     const desktop = window.Desktop;
-    const DEFAULT_MARKDOWN = `# Markdown, diagrams, and ideas — in one place
+    const DEFAULT_MARKDOWN = String.raw`# Welcome to SciePad
 
-Welcome to a private, local-first workspace for turning rough notes into clear documents. Everything you write stays in this browser unless you choose to download it.
+An editor for scientific and technical writing. Type on the left and see the finished page on the right. Everything stays on your device unless you choose to share it.
 
-> **Try it:** edit any text on the left and watch the clean, sanitized preview update on the right.
+> **Try it:** double-click any formula, structure, table, or diagram on the right to edit it.
 
-## A tiny product brief
+## Formulas
 
-Use familiar Markdown for structure, emphasis, lists, tables, links, code, and images.
+The solutions of $ax^2 + bx + c = 0$ are
 
-- **Fast to write** — keep your hands on the keyboard.
-- **Easy to share** — download the source as a \`.md\` file or copy the generated HTML.
-- **Diagram-ready** — add Mermaid blocks whenever a picture explains the system better.
+$$
+x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}
+$$
 
-### A simple architecture
+## Chemistry
 
-\`\`\`mermaid
+Methane burns in oxygen: $\ce{CH4 + 2O2 -> CO2 + 2H2O}$. This is aspirin:
+
+$$
+\chemfig{*6(-=-(-O-[::-60](=[::-60]O)-[::60])=(-(=[::60]O)-[::-60]OH)-=)}
+$$
+
+## Tables
+
+| Trial | Volume / $\pu{cm3}$ | Time / $\pu{s}$ |
+| :---: | ------------------: | --------------: |
+|   1   |                24.8 |            62.1 |
+|   2   |                25.1 |            61.7 |
+
+## Diagrams
+
+~~~mermaid
 flowchart LR
-  A[Write Markdown] --> B[Live preview]
-  B --> C[Sanitized HTML]
-  B --> D[Mermaid diagrams]
-  C --> E[Copy or export PDF]
-  D --> E
+  A[Question] --> B[Experiment]
+  B --> C{Supported?}
+  C -->|Yes| D[Write up]
+  C -->|No| A
+~~~
 
-  classDef accent fill:#2563eb,color:#fff,stroke:#1d4ed8;
-  class A,E accent;
-\`\`\`
+## Start your own
 
-## Handy Markdown patterns
+- **Template** has papers, lab reports, exams, and design documents to begin from.
+- The **Σ** button opens the formula, chemistry, and structure editors.
+- **Export** to PDF or Word. Equations stay editable in Word.
 
-| What you want | Type this |
-| --- | --- |
-| Bold text | \`**important**\` |
-| A link | \`[OpenAI](https://openai.com)\` |
-| Inline code | \`\`const ready = true\`\` |
-
-\`\`\`js
-// Code blocks keep formatting intact.
-const message = 'Build something clear.';
-console.log(message);
-\`\`\`
-
----
-
-Start replacing this guide with your own notes. Your work is saved locally as you type.`;
+Replace this page with your own work. It is saved as you type.`;
     const DOCUMENT_TEMPLATES = Object.freeze({
+      paper: { name:'Research paper', markdown:String.raw`# [Title of the paper]
+
+**[Author one]**, **[Author two]** · [Department, institution] · [Date]
+
+## Abstract
+
+[In 150 to 250 words: the question, what you did, what you found, and why it matters.]
+
+**Keywords:** [three to six terms]
+
+## 1. Introduction
+
+[What is known, what is missing, and the question this paper answers.]
+
+## 2. Methods
+
+[Enough detail for someone else to repeat the work.]
+
+The model used is
+
+$$
+y = \beta_0 + \beta_1 x + \varepsilon, \qquad \varepsilon \sim N(0, \sigma^2)
+$$
+
+where $y$ is [the response] and $x$ is [the predictor].
+
+## 3. Results
+
+**Table 1.** [What the table shows.]
+
+| Group | $n$ | Mean | Standard deviation |
+| ----- | --: | ---: | -----------------: |
+| [A]   |  [ ] |  [ ] |                [ ] |
+| [B]   |  [ ] |  [ ] |                [ ] |
+
+[State the findings. Leave interpretation for the discussion.]
+
+## 4. Discussion
+
+[What the results mean, how they compare with earlier work, and their limits.]
+
+## 5. Conclusion
+
+[The answer to the question, in two or three sentences.]
+
+## References
+
+1. [Author, A. (Year). *Title*. Journal, volume(issue), pages. DOI]` },
+      lab: { name:'Lab report', markdown:String.raw`# [Title of the experiment]
+
+| | |
+| --- | --- |
+| **Name:** | **Class:** |
+| **Date:** | **Partner:** |
+
+## Aim
+
+[What you set out to find or measure.]
+
+## Hypothesis
+
+[What you expect, and the scientific reason.]
+
+## Theory
+
+$$
+[\text{the equation you will use}]
+$$
+
+## Apparatus
+
+- [Item and size]
+- [Item and size]
+
+## Safety
+
+| Hazard | Risk | Precaution |
+| ------ | ---- | ---------- |
+| [ ]    | [ ]  | [ ]        |
+
+## Method
+
+1. [First step]
+2. [Second step]
+
+~~~mermaid
+flowchart LR
+  A[Set up] --> B[Measure]
+  B --> C{Three trials?}
+  C -->|No| B
+  C -->|Yes| D[Find the mean]
+~~~
+
+## Results
+
+| Trial | [Quantity / unit] | [Quantity / unit] |
+| :---: | ----------------: | ----------------: |
+|   1   |                   |                   |
+|   2   |                   |                   |
+|   3   |                   |                   |
+
+## Calculations
+
+[One worked example, with units.]
+
+## Conclusion
+
+[Answer the aim, using your results.]
+
+## Evaluation
+
+- **Main source of error:** [ ]
+- **How to improve it:** [ ]` },
       skill: { name:'Agent skill (SKILL.md)', markdown:[
         '# [Skill name]', '',
         '> A short description of the capability this skill adds.', '',
@@ -665,15 +788,19 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     }
     /* ---- Formulas ---- */
     function formulaAtCursor() { const at = editor.selectionStart; return MathText.find(editor.value).find(formula => at >= formula.start && at <= formula.end); }
+    /* Structures open for drawing, everything else in the formula editor. Either way the result goes to onApply. */
+    function openFormula({ tex, display, isNew, kind, draw = StructureEditor.canEdit(tex), onApply }) {
+      const asCode = now => MathEditor.open({ tex:now.tex, display:now.display, isNew, kind, onApply }); if (draw && StructureEditor.open({ tex, display, isNew, onApply, onCode:asCode })) return; asCode({ tex, display });
+    }
     function editFormula(formula) {
-      MathEditor.open({ tex:formula.tex, display:formula.display, isNew:false, onApply:({ tex, display }) => {
+      openFormula({ tex:formula.tex, display:formula.display, isNew:false, onApply:({ tex, display }) => {
         editor.setRangeText(MathText.write(tex, display, { indent:formula.indent, previous:formula }), formula.start, formula.end, 'end'); refreshEditor(); setSaveStatus('Formula updated');
       } });
     }
-    /* kind is 'maths' or 'chemistry'; a formula at the cursor opens for editing instead. */
+    /* kind is 'maths', 'chemistry' or 'draw'; a formula at the cursor opens for editing instead. */
     function newFormula(kind) {
       const here = formulaAtCursor(); if (here) { editFormula(here); return; } const start = editor.selectionStart, end = editor.selectionEnd;
-      MathEditor.open({ tex:editor.value.slice(start, end).trim(), kind, onApply:({ tex, display }) => {
+      openFormula({ tex:kind === 'draw' ? '' : editor.value.slice(start, end).trim(), display:kind === 'draw', isNew:true, kind:kind === 'draw' ? 'chemistry' : kind, draw:kind === 'draw', onApply:({ tex, display }) => {
         editor.setSelectionRange(start, end); const indent = listIndent();
         if (display) insertBlock(MathText.write(tex, true, { indent }), indent); else replaceSelection(MathText.write(tex, false)); setSaveStatus('Formula inserted');
       } });
@@ -713,7 +840,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     }
     function hideDiagramButton() { hoveredDiagram = null; diagramEditButton.hidden = true; }
     function showDiagramButton(element) {
-      if (hoveredDiagram === element) return; hoveredDiagram = element; diagramEditButton.hidden = false; diagramEditButton.lastChild.textContent = element.matches('table') ? 'Edit table' : 'Edit diagram';
+      if (hoveredDiagram === element) return; hoveredDiagram = element; diagramEditButton.hidden = false; diagramEditButton.lastChild.textContent = element.matches('table') ? 'Edit table' : element.matches('.math') ? 'Edit structure' : 'Edit diagram';
       const pane = preview.parentElement.getBoundingClientRect(), box = element.getBoundingClientRect(), area = preview.getBoundingClientRect();
       diagramEditButton.style.top = Math.max(box.top, area.top) - pane.top + 8 + 'px'; diagramEditButton.style.right = pane.right - Math.min(box.right, area.right) + 14 + 'px';
     }
@@ -849,7 +976,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       catch (error) { console.error('Open error:', error); }
     }
     async function mayClose() {
-      const open = DiagramStudio.isOpen ? 'diagram' : TableEditor.isOpen ? 'table' : document.querySelector('.math-dialog[open]') ? 'formula' : null;
+      const open = DiagramStudio.isOpen ? 'diagram' : StructureEditor.isOpen ? 'structure' : TableEditor.isOpen ? 'table' : document.querySelector('.math-dialog[open]') ? 'formula' : null;
       if (open && !await Ask.confirm(`Close while editing a ${open}?`, `Changes to this ${open} have not been added to the document.`, 'Close anyway', true)) return false;
       const unsaved = [...fileLinks].filter(([id, link]) => isUnsaved(link, documentText(id))); if (!unsaved.length) return true;
       const names = unsaved.map(([, link]) => link.name).join(', ');
@@ -951,7 +1078,7 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
       if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
       if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
       const { action, math } = event.target.closest('button')?.dataset || {};
-      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (math === 'chemistry') newFormula('chemistry'); else insertExamPiece(math); return; }
+      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (math === 'chemistry' || math === 'draw') newFormula(math); else insertExamPiece(math); return; }
       if (!action) return;
       if (action === 'math') { toggleMenu(mathButton, mathMenu); return; }
       if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }
@@ -964,11 +1091,11 @@ Start replacing this guide with your own notes. Your work is saved locally as yo
     editFormulaButton.addEventListener('click', () => { closeMenus(); const formula = formulaAtCursor(); if (formula) editFormula(formula); });
     editHereButton.addEventListener('click', () => { closeMenus(); const block = diagramAtCursor(); if (block) editDiagram(block); });
     document.addEventListener('click', event => { if (!event.target.closest('.picker')) closeMenus(); });
-    preview.addEventListener('pointerover', event => { const element = event.target.closest('.mermaid, .mermaid-error, table'); if (element && (diagramSources.has(element) || element.matches('table'))) showDiagramButton(element); else hideDiagramButton(); });
+    preview.addEventListener('pointerover', event => { const structure = event.target.closest('.math-display'), element = structure?.querySelector('svg.chem') ? structure : event.target.closest('.mermaid, .mermaid-error, table'); if (element && (diagramSources.has(element) || element.matches('table, .math'))) showDiagramButton(element); else hideDiagramButton(); });
     preview.addEventListener('scroll', hideDiagramButton, { passive:true });
     preview.parentElement.addEventListener('pointerleave', hideDiagramButton);
     preview.addEventListener('dblclick', event => { const formula = event.target.closest('.math'); if (formula && !document.body.matches('.preview-mode, .shared-view')) { getSelection().removeAllRanges(); editPreviewFormula(formula); return; } const table = event.target.closest('table'); if (table && !document.body.matches('.preview-mode, .shared-view')) { getSelection().removeAllRanges(); editPreviewTable(table); return; } const element = event.target.closest('.mermaid, .mermaid-error'); if (element && !document.body.matches('.preview-mode, .shared-view')) editPreviewDiagram(element); });
-    diagramEditButton.addEventListener('click', () => { if (hoveredDiagram?.matches('table')) editPreviewTable(hoveredDiagram); else if (hoveredDiagram) editPreviewDiagram(hoveredDiagram); });
+    diagramEditButton.addEventListener('click', () => { if (hoveredDiagram?.matches('table')) editPreviewTable(hoveredDiagram); else if (hoveredDiagram?.matches('.math')) editPreviewFormula(hoveredDiagram); else if (hoveredDiagram) editPreviewDiagram(hoveredDiagram); });
     document.addEventListener('keydown', event => {
       if (document.querySelector('dialog[open]')) { if ((event.ctrlKey || event.metaKey) && ['s', 'o'].includes(event.key.toLowerCase())) event.preventDefault(); return; }
       if (event.key === 'Escape') { closeMenus(); if (document.body.classList.contains('preview-mode')) setPreviewMode(false); }

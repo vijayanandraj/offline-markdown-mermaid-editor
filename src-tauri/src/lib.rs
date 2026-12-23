@@ -1,6 +1,9 @@
 //! Windows shell for the editor. The page has no general file access: it can only read and write
 //! Markdown files the user chose in a dialog or opened from Explorer. That list is kept between runs
 //! so Ctrl+S still works after a restart.
+//!
+//! SciePad was first released as "Offline Markdown Editor". The app identifier in tauri.conf.json and the storage names in
+//! index.html still carry that name on purpose: changing either would leave people's documents behind.
 
 use std::{
     fs,
@@ -271,7 +274,7 @@ pub fn run() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("error while running Offline Markdown Editor");
+        .expect("error while running SciePad");
 }
 
 #[cfg(test)]

@@ -38,8 +38,8 @@
       <div class="math-tabs" role="tablist" aria-label="Symbol groups"></div><div class="math-tiles" role="tabpanel"></div>
       <div class="math-work"><label for="mathSource">LaTeX</label><textarea id="mathSource" rows="4" spellcheck="false" placeholder="Pick from above or type, for example \\frac{1}{2}"></textarea>
       <span class="math-label">Preview</span><div class="math-preview" aria-live="polite"></div><output class="math-problem"></output></div>
-      <footer><label class="math-check"><input type="checkbox"> On its own line, centred</label><span></span><button type="button" class="math-cancel">Cancel</button><button type="button" class="primary math-apply"></button></footer>`;
-    const pick = selector => dialog.querySelector(selector); ui = { dialog, tabs:pick('.math-tabs'), tiles:pick('.math-tiles'), source:pick('textarea'), preview:pick('.math-preview'), problem:pick('.math-problem'), display:pick('.math-check input'), apply:pick('.math-apply') };
+      <footer><label class="math-check"><input type="checkbox"> On its own line, centred</label><span></span><button type="button" class="math-draw">Draw structure…</button><button type="button" class="math-cancel">Cancel</button><button type="button" class="primary math-apply"></button></footer>`;
+    const pick = selector => dialog.querySelector(selector); ui = { dialog, tabs:pick('.math-tabs'), tiles:pick('.math-tiles'), source:pick('textarea'), preview:pick('.math-preview'), problem:pick('.math-problem'), display:pick('.math-check input'), apply:pick('.math-apply'), draw:pick('.math-draw') }; ui.draw.prepend(root.Icons.create('molecule', 15)); ui.draw.addEventListener('click', drawStructure);
     pick('.math-close').append(root.Icons.create('close')); document.body.append(dialog);
     const buildTabs = groups => ui.tabs.replaceChildren(...groups.map(([name], index) => { const tab = el('button'); tab.type = 'button'; tab.role = 'tab'; tab.textContent = name; tab.addEventListener('click', () => showGroup(index)); return tab; })); ui.buildTabs = buildTabs;
     ui.tabs.addEventListener('keydown', event => { const step = { ArrowRight:1, ArrowLeft:-1 }[event.key]; if (!step) return; event.preventDefault(); const tabs = [...ui.tabs.children], to = (tabs.indexOf(document.activeElement) + step + tabs.length) % tabs.length; showGroup(to); tabs[to].focus(); });
@@ -74,6 +74,12 @@
     try { if (root.Chemfig.isStructure(tex)) root.Chemfig.render(tex); else root.katex.renderToString(tex, { displayMode:ui.display.checked, strict:'ignore', trust:false }); } catch (error) { ui.problem.textContent = String(error.message).replace(/^KaTeX parse error: /, ''); }
     root.MathText.draw(ui.preview, tex, ui.display.checked);
   }
+  /* Opens the structure at the cursor (or the only one) for drawing, or starts another. */
+  function drawStructure() {
+    const { source } = ui, at = source.selectionStart, found = [...source.value.matchAll(/\\chemfig\*?\s*(?=\{)/g)].map(m => { try { return { start:m.index, end:root.Chemfig.group(source.value, m.index + m[0].length).end }; } catch (_) { return null; } }).filter(Boolean), here = found.find(f => at >= f.start && at <= f.end) || (found.length === 1 ? found[0] : null), tex = here ? source.value.slice(here.start, here.end) : '';
+    if (tex && !root.StructureEditor.canEdit(tex)) { ui.problem.textContent = 'This structure uses code that can only be edited as text.'; return; }
+    root.StructureEditor.open({ tex, choosePlace:false, onApply:({ tex:drawn }) => { source.setRangeText(drawn, here ? here.start : source.selectionStart, here ? here.end : source.selectionEnd, 'end'); source.focus(); refresh(); } });
+  }
   function close() { ui.dialog.close(); state = null; }
   async function apply() {
     const tex = ui.source.value.trim(); if (!tex || !state) return;
@@ -82,7 +88,7 @@
   }
   /* onApply receives { tex, display }. With inline set, the formula has to stay within a line, as in a table cell. */
   function open({ tex = '', display = false, inline = false, isNew = true, kind = root.MathText.isChemistry(tex) ? 'chemistry' : 'maths', onApply }) {
-    if (!ui) build(); const groups = kind === 'chemistry' ? CHEMISTRY : GROUPS; state = { onApply, kind, groups }; ui.buildTabs(groups); ui.dialog.querySelector('h2').textContent = kind === 'chemistry' ? 'Chemistry editor' : 'Formula editor'; ui.source.placeholder = PLACEHOLDERS[kind]; ui.dialog.classList.toggle('chemistry', kind === 'chemistry'); ui.source.value = tex; ui.display.checked = display && !inline; ui.display.parentElement.hidden = inline; ui.apply.textContent = isNew ? 'Insert' : 'Update';
+    if (!ui) build(); const groups = kind === 'chemistry' ? CHEMISTRY : GROUPS; state = { onApply, kind, groups }; ui.buildTabs(groups); ui.dialog.querySelector('h2').textContent = kind === 'chemistry' ? 'Chemistry editor' : 'Formula editor'; ui.source.placeholder = PLACEHOLDERS[kind]; ui.dialog.classList.toggle('chemistry', kind === 'chemistry'); ui.draw.hidden = kind !== 'chemistry'; ui.source.value = tex; ui.display.checked = display && !inline; ui.display.parentElement.hidden = inline; ui.apply.textContent = isNew ? 'Insert' : 'Update';
     ui.dialog.showModal(); showGroup(0); refresh(); ui.source.focus(); ui.source.setSelectionRange(tex.length, tex.length);
   }
   root.MathEditor = Object.freeze({ open, groups:GROUPS.map(([name, snippets]) => [name, snippets.map(plain)]), chemistry:CHEMISTRY.map(([name, snippets]) => [name, snippets.map(snippet => plain(snippet.show || snippet))]) });

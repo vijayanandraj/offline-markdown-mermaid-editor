@@ -115,14 +115,18 @@
   }
 
   /* ---------- Placing ---------- */
+  /* Sets a group's atoms side by side with one of them centred on a point. */
+  function placeAtoms(list, anchor, x, y) {
+    const placed = list.map(({ source, marks = [] }) => { const line = layoutText(richText(source)); return { source, empty:!line.runs.some(run => run.text.trim()), line, marks, x:0, y }; }), centre = i => placed.slice(0, i).reduce((sum, a) => sum + a.line.width, 0) + placed[i].line.width / 2, shift = x - centre(anchor);
+    placed.forEach((atom, i) => { atom.x = centre(i) + shift; atom.group = placed; }); return placed;
+  }
   function molecule(source, submols) {
     const atoms = [], bonds = [], circles = [], hooks = new Map(); let expansions = 0;
     const expand = text => text.replace(/!\s*(?:\{([^{}]*)\}|\\?([A-Za-z]+))/g, (_, braced, bare) => { const name = (braced ?? bare).trim(); if (!submols.has(name)) fail(`“!{${name}}” has not been defined with \\definesubmol`); if (++expansions > 200) fail('These \\definesubmol names refer to each other in a loop'); return expand(submols.get(name)); });
     const text = expand(source.replace(/%.*$/gm, ''));
 
     function addGroup(list, anchor, x, y) {
-      const placed = list.map(({ source, marks }) => { const line = layoutText(richText(source)); return { empty:!line.runs.some(run => run.text.trim()), line, marks, x:0, y }; }), centre = i => placed.slice(0, i).reduce((sum, a) => sum + a.line.width, 0) + placed[i].line.width / 2, shift = x - centre(anchor);
-      placed.forEach((atom, i) => { atom.x = centre(i) + shift; }); atoms.push(...placed); if (atoms.length > 600) fail('This structure is too large to draw'); return placed;
+      const placed = placeAtoms(list, anchor, x, y); atoms.push(...placed); if (atoms.length > 600) fail('This structure is too large to draw'); return placed;
     }
     /* chemfig joins the nearest ends: rightward bonds leave the last atom and reach the first, leftward ones the reverse.
        Upright bonds leave the first atom and reach the first. */
@@ -151,7 +155,7 @@
       }
     }
     const lengthOf = text => { if (!text) return BOND; const value = Number(text); if (isNaN(value) || value < 0 || value > 20) fail(`“${text}” is not a bond length`); return value * BOND; };
-    function join(from, to, bond, style, centre = null) { bonds.push({ from, to, type:bond.type, side:bond.side, centre, ...bondStyle(style) }); }
+    function join(from, to, bond, style, centre = null) { bonds.push({ from, to, type:bond.type, side:bond.side, centre, style:style || '', ...bondStyle(style) }); }
     function hook([name = 'a', kind, style], atom) {
       const key = name || 'a', first = hooks.get(key); if (!first) { hooks.set(key, atom); return; }
       const plain = (kind || '-').replace(/^\{([\s\S]*)\}$/, '$1').trim(), type = /^\d$/.test(plain) ? NUMBERED[plain - 1] : plain; if (!BONDS.includes(type)) fail(`“${plain}” is not a bond`); join(first, atom, { type, side:0 }, style);
@@ -257,6 +261,8 @@
     }
     const low = Math.max(0, ...items.map(item => item.low || 0)); for (const item of items) if (item.piece) drawName(canvas, item.piece, item.ox, low + FONT * 1.35); return { canvas, baseline:CAP, wide:bottom >= 0 };
   }
+  /* Draws atoms and bonds that are already placed, for the structure editor. Returns SVG markup and its bounds. */
+  function draw(shape) { const canvas = new Canvas(); drawMolecule(canvas, shape, 0, 0); return { markup:canvas.out.join(''), box:canvas.box }; }
   const STRUCTURE = /^\s*\\(?:chemfig|chemname|schemestart|definesubmol|setchemfig)\b/;
   /* Returns { svg, width, height, depth } with sizes in em, or throws a ChemfigError that explains the problem. */
   function render(source) {
@@ -269,5 +275,8 @@
     const { canvas, baseline } = drawing, b = canvas.box, pad = 1.5; if (!isFinite(b.l)) fail('There is nothing to draw'); const width = b.r - b.l + pad * 2, height = b.b - b.t + pad * 2, em = value => round(value / FONT * .95) + 'em';
     return { width:width / FONT * .95, height:height / FONT * .95, svg:`<svg class="chem" xmlns="http://www.w3.org/2000/svg" viewBox="${round(b.l - pad)} ${round(b.t - pad)} ${round(width)} ${round(height)}" width="${em(width)}" height="${em(height)}" style="vertical-align:${em(-(b.b + pad - baseline))}" role="img" aria-label="Chemical structure" font-family="Arial, Helvetica, sans-serif" fill="currentColor">${canvas.out.join('')}</svg>` };
   }
-  root.Chemfig = Object.freeze({ render, isStructure:text => STRUCTURE.test(text), molecule:(code, submols = {}) => molecule(code, new Map(Object.entries(submols))), ChemfigError });
+  root.Chemfig = Object.freeze({
+    render, draw, placeAtoms, readAtoms, bondStyle, group, extent, LENGTH:BOND, ChemfigError, isStructure:text => STRUCTURE.test(text),
+    molecule:(code, submols = {}) => molecule(code, submols instanceof Map ? submols : new Map(Object.entries(submols)))
+  });
 })(globalThis);

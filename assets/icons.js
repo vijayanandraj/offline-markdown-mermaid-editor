@@ -3,6 +3,7 @@
 (function (root) {
   'use strict';
   const PATHS = {
+    logo:'<path d="M12 2.200l8.500 4.900v9.800L12 21.800l-8.500-4.900V7.100z"/><path d="M15.300 8.600c-.6-1-1.800-1.600-3.300-1.600-1.900 0-3.200.9-3.200 2.400 0 3.300 6.700 1.700 6.700 5.100 0 1.600-1.400 2.600-3.500 2.600-1.700 0-3-.6-3.600-1.800"/>',
     // Document actions
     documents:'<path d="M8 3h8l4 4v10H8z"/><path d="M16 3v4h4"/><path d="M4 7v14h12"/>',
     open:'<path d="M3 19V5h6l2 3h8v3"/><path d="M3 19l3-8h16l-3 8z"/>',
@@ -39,6 +40,10 @@
     math:'<path d="M18 7V4H6l7 8-7 8h12v-3"/>', marks:'<circle cx="12" cy="12" r="9"/><path d="M10 9.500l2.500-2V17M10 17h5"/>', space:'<path d="M4 4h16M4 20h16"/><path d="M12 7.500v9M9.500 10L12 7.500l2.500 2.500M9.500 14l2.500 2.500 2.500-2.500"/>',
     page:'<path d="M5 9V3h14v6M5 15v6h14v-6"/><path d="M2.500 12h3M8 12h3M13.500 12h3M19 12h2.500"/>', exam:'<path d="M5 3h14v18H5z"/><path d="M8.500 7.500h7M8.500 11h3.500"/><path d="M8.500 16l2 2 4.500-4.500"/>',
     flask:'<path d="M9 3h6M10 3v6L4.500 18.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3"/><path d="M7.500 14.500h9"/>',
+    // Structure editor
+    molecule:'<path d="M9 4.500l5.200 3v6L9 16.500l-5.200-3v-6z"/><path d="M14.200 13.500l3.600 2.100"/><circle cx="19.800" cy="16.800" r="2"/><path d="M9 7.200l3 1.700v3.400"/>',
+    'rotate-left':'<path d="M4 9a8.500 8.500 0 1 1-.5 5"/><path d="M4 3.500V9h5.500"/>', 'rotate-right':'<path d="M20 9a8.500 8.500 0 1 0 .5 5"/><path d="M20 3.500V9h-5.500"/>',
+    'flip-across':'<path d="M12 3v18" stroke-dasharray="3 2.500"/><path d="M9 7L3 17h6zM15 7l6 10h-6z"/>', 'flip-down':'<path d="M3 12h18" stroke-dasharray="3 2.500"/><path d="M7 9l10-6v6zM7 15l10 6v-6z"/>',
     // Table editor
     'row-above':'<rect x="3" y="12" width="18" height="8" rx="1"/><path d="M12 2.500v6M9 5.500h6"/>', 'row-below':'<rect x="3" y="4" width="18" height="8" rx="1"/><path d="M12 15.500v6M9 18.500h6"/>', 'row-delete':'<rect x="3" y="4" width="18" height="8" rx="1"/><path d="M9.500 16l5 5M14.500 16l-5 5"/>',
     'column-left':'<rect x="12" y="3" width="8" height="18" rx="1"/><path d="M2.500 12h6M5.500 9v6"/>', 'column-right':'<rect x="4" y="3" width="8" height="18" rx="1"/><path d="M15.500 12h6M18.500 9v6"/>', 'column-delete':'<rect x="4" y="3" width="8" height="18" rx="1"/><path d="M16 9.500l5 5M21 9.500l-5 5"/>',

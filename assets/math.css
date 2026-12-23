@@ -43,6 +43,7 @@
 .math-preview { display:grid; place-items:center; min-height:84px; padding:10px; overflow:auto; border:1px solid var(--border); border-radius:6px; background:var(--format-toolbar); font-size:19px; }
 .math-preview.empty { color:var(--muted); font-size:13px; }
 .math-problem { min-height:17px; color:var(--error); font-size:12px; }
+.math-dialog .math-draw { display:inline-flex; align-items:center; gap:6px; } .math-dialog .math-draw[hidden] { display:none; }
 .math-check[hidden] { display:none !important; }
 .math-check { display:inline-flex; align-items:center; gap:7px; font-size:13px; }
 

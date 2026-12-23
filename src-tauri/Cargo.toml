@@ -1,13 +1,13 @@
 [package]
-name = "offline-markdown-editor"
-version = "1.2.0"
-description = "A private, local-first Markdown and Mermaid editor"
+name = "sciepad"
+version = "2.0.0"
+description = "A private, local-first editor for scientific and technical writing"
 license = "MIT"
 edition = "2021"
 rust-version = "1.77.2"
 
 [lib]
-name = "offline_markdown_editor_lib"
+name = "sciepad_lib"
 crate-type = ["rlib"]
 
 [build-dependencies]
