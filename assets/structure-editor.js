@@ -1,5 +1,6 @@
 /* Structure editor: draw molecules by dragging atoms, groups, rings and bonds. The drawing is saved as chemfig code, which
-   stays visible and editable beside it. While something is dragged, the canvas shows the molecule as it would become. */
+   stays visible and editable beside it. While something is dragged, the canvas shows the molecule as it would become.
+   open() fills the window. mount() puts the canvas on the page and the parts in the tray, and writes every change at once. */
 (function (root) {
   'use strict';
   const Chem = root.Chemfig, { Molecule, read, step, distance, angleTo, LENGTH:L } = root.StructureModel, T = String.raw;
@@ -24,19 +25,22 @@
 
   function build() {
     const el = {}; el.undo = iconButton('undo', 'Undo (Ctrl+Z)', () => travel(-1)); el.redo = iconButton('redo', 'Redo (Ctrl+Y)', () => travel(1)); el.zoom = h('span', { class:'studio-zoom' }); el.apply = h('button', { type:'button', class:'primary', onclick:apply }, root.Icons.create('check', 15), '');
-    const bar = h('header', { class:'studio-bar' }, h('h2', { class:'studio-title', id:'structureTitle' }, root.Icons.create('molecule', 19), 'Structure editor'), h('div', { class:'studio-cluster' }, el.undo, el.redo),
+    el.clusters = [h('div', { class:'studio-cluster' }, el.undo, el.redo),
       h('div', { class:'studio-cluster' }, iconButton('rotate-left', 'Turn left', () => turn(30)), iconButton('rotate-right', 'Turn right', () => turn(-30)), iconButton('flip-across', 'Flip left to right', () => flip(true)), iconButton('flip-down', 'Flip top to bottom', () => flip(false))),
-      h('div', { class:'studio-cluster' }, iconButton('minus', 'Zoom out', () => zoomBy(1 / 1.25)), el.zoom, iconButton('plus', 'Zoom in', () => zoomBy(1.25)), iconButton('fit', 'Fit to window', () => { S.auto = true; fit(); })),
-      h('span', { class:'studio-spacer' }), el.toCode = textButton('Edit as code', () => leaveForCode()), textButton('Cancel', () => close()), el.apply);
+      h('div', { class:'studio-cluster' }, iconButton('minus', 'Zoom out', () => zoomBy(1 / 1.25)), el.zoom, iconButton('plus', 'Zoom in', () => zoomBy(1.25)), iconButton('fit', 'Fit to window', () => { S.auto = true; fit(); }))];
+    el.title = h('h2', { class:'studio-title', id:'structureTitle' }, root.Icons.create('molecule', 19), 'Structure editor');
+    const bar = h('header', { class:'studio-bar' }, el.title, el.clusters, h('span', { class:'studio-spacer' }), el.toCode = textButton('Edit as code', () => leaveForCode()), el.cancel = textButton('Cancel', () => close()), el.apply);
     el.palette = h('aside', { class:'studio-palette structure-palette', 'aria-label':'Parts' }, PALETTE.map(([name, items]) => [h('h3', {}, name), h('div', { class:'structure-parts' }, items.map(part))]));
     el.svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.svg.setAttribute('class', 'structure-svg'); el.toast = h('div', { class:'studio-toast', role:'status', hidden:true });
     el.canvas = h('div', { class:'studio-canvas structure-canvas', tabIndex:0, role:'application', 'aria-label':'Molecule canvas. Arrow keys move between atoms, letters change an atom, Tab adds one, Delete removes it.' }, el.svg, el.toast);
     el.inspector = h('section', { class:'studio-inspector', 'aria-label':'Selected part' }); el.facts = h('div', { class:'structure-facts', 'aria-live':'polite' }); el.code = h('textarea', { spellcheck:false, 'aria-label':'chemfig code', oninput:codeTyped }); el.problem = h('output'); el.ghost = h('div', { class:'studio-ghost', hidden:true });
-    el.dialog = h('dialog', { class:'studio structure', 'aria-labelledby':'structureTitle' }, bar, h('div', { class:'studio-body' }, el.palette, el.canvas, h('div', { class:'studio-side' }, el.inspector, h('section', { class:'studio-code' }, el.facts, h('h3', {}, 'chemfig code'), el.code, el.problem))), el.ghost); document.body.append(el.dialog);
+    el.side = h('div', { class:'studio-side' }, el.inspector, h('section', { class:'studio-code' }, el.facts, h('h3', {}, 'chemfig code'), h('button', { type:'button', class:'studio-codes', 'aria-expanded':'false', onclick:event => { const open = event.currentTarget.parentElement.classList.toggle('open'); event.currentTarget.textContent = open ? 'Hide code' : 'Show code'; event.currentTarget.setAttribute('aria-expanded', String(open)); } }, 'Show code'), el.code, el.problem)); el.body = h('div', { class:'studio-body' }, el.palette, el.canvas, el.side);
+    el.dialog = h('dialog', { class:'studio structure', 'aria-labelledby':'structureTitle' }, bar, el.body, el.ghost); document.body.append(el.dialog);
+    el.tools = h('div', { class:'studio-tools' }); el.stageBox = h('div', { class:'studio structure embedded stage' }); el.trayBox = h('div', { class:'studio structure embedded' }, el.tools); for (const box of [el.stageBox, el.trayBox]) box.addEventListener('keydown', keyDown);
     el.canvas.addEventListener('pointerdown', down); el.canvas.addEventListener('pointermove', event => S?.drag ? dragMove(event) : hoverMove(event)); el.canvas.addEventListener('pointerup', dragEnd); el.canvas.addEventListener('pointercancel', dragCancel); el.canvas.addEventListener('pointerleave', () => { if (S && !S.drag) { S.hover = null; draw(); } });
     el.canvas.addEventListener('dblclick', event => { const hit = hitTest(toWorld(event)); if (hit?.atom) { select([hit.atom]); editLabel(hit.atom); } else if (hit?.bond) cycleBond(hit.bond); });
-    el.canvas.addEventListener('wheel', event => { event.preventDefault(); zoomBy(Math.exp(-event.deltaY * .0014), event); }, { passive:false });
-    el.dialog.addEventListener('keydown', keyDown); el.dialog.addEventListener('cancel', event => { event.preventDefault(); if (S.drag) dragCancel(); else if (S.selected.length) select([]); else close(); });
+    el.canvas.addEventListener('wheel', event => { if (S.embedded && !event.ctrlKey) return; event.preventDefault(); zoomBy(Math.exp(-event.deltaY * .0014), event); }, { passive:false });
+    el.dialog.addEventListener('keydown', keyDown); el.dialog.addEventListener('cancel', event => { event.preventDefault(); if (S.drag) dragCancel(); else if (S.selected.length) select([]); else if (S.live) collapse(); else close(); });
     new ResizeObserver(() => { if (S) { if (S.auto) fit(); else draw(); } }).observe(el.canvas); return el;
   }
   function part(item) {
@@ -54,21 +58,35 @@
   function open({ tex = '', display = true, isNew = !tex, choosePlace = true, onApply, onCode = null }) {
     const place = tex ? locate(tex) : { before:'\\chemfig{', code:'', after:'}' }; if (!place) return false; ui ??= build();
     const m = place.code.trim() ? read(place.code) : new Molecule(); S = { m, place, original:place.code, onApply, onCode, history:[m.copy()], at:0, selected:[], hover:null, drag:null, preview:null, pan:{ x:0, y:0 }, zoom:1.6, auto:true, display };
-    ui.apply.lastChild.textContent = isNew ? 'Insert structure' : 'Update structure'; ui.toCode.hidden = !onCode; ui.problem.textContent = ''; ui.code.value = place.code; ui.placeToggle = null; S.choosePlace = choosePlace; ui.dialog.showModal(); fit(); refresh(false); ui.canvas.focus(); return true;
+    ui.cancel.hidden = false; ui.apply.lastChild.textContent = isNew ? 'Insert structure' : 'Update structure'; ui.toCode.hidden = !onCode; ui.problem.textContent = ''; ui.code.value = place.code; ui.placeToggle = null; S.choosePlace = choosePlace; ui.dialog.showModal(); fit(); refresh(false); ui.canvas.focus(); return true;
   }
+  /* ---------- On the page ---------- */
+  /* onChange receives the whole command, or "" while nothing is drawn. Returns false when this can only be edited as code. */
+  function mount({ tex = '', stage, tray, onChange, onDone }) {
+    const place = tex ? locate(tex) : { before:'\\chemfig{', code:'', after:'}' }; if (!place) return false; ui ??= build(); const m = place.code.trim() ? read(place.code) : new Molecule();
+    S = { m, place, original:place.code, onChange, onDone, live:true, history:[m.copy()], at:0, selected:[], hover:null, drag:null, preview:null, pan:{ x:0, y:0 }, zoom:1.6, auto:true, choosePlace:false };
+    ui.problem.textContent = ''; ui.code.value = place.code; stage.append(ui.stageBox); tray.append(ui.trayBox); embed(); fit(); refresh(false); ui.canvas.focus({ preventScroll:true }); return true;
+  }
+  function embed() { S.embedded = true; ui.stageBox.append(ui.canvas); ui.tools.append(...ui.clusters); ui.trayBox.append(ui.palette, ui.side); document.body.append(ui.ghost); }
+  function gather() { ui.title.after(...ui.clusters); ui.body.append(ui.palette, ui.canvas, ui.side); ui.dialog.append(ui.ghost); }
+  /* Fills the window with the same drawing, then puts it back on the page. */
+  function expand() { if (!S?.embedded) return; S.embedded = false; gather(); ui.cancel.hidden = ui.toCode.hidden = true; ui.apply.lastChild.textContent = 'Back to the page'; ui.apply.disabled = false; ui.dialog.showModal(); S.auto = true; fit(); ui.canvas.focus(); }
+  function collapse() { flushCode(); ui.dialog.close(); embed(); S.auto = true; fit(); ui.canvas.focus({ preventScroll:true }); }
+  function unmount() { if (!S?.live) return; flushCode(); clearTimeout(S.typing); if (!S.embedded) ui.dialog.close(); ui.canvas.querySelector('.studio-inline')?.blur(); S = null; ui.ghost.hidden = true; gather(); ui.stageBox.remove(); ui.trayBox.remove(); }
+  function tell() { if (S.live) S.onChange(S.m.atoms.length ? command() : ''); }
   const command = () => S.place.before + (S.at === 0 && !S.touched ? S.original : S.m.toChemfig()) + S.place.after;
   async function close(force = false) { if (!S) return true; if (!force && S.at > 0 && !await root.Ask.confirm('Discard this structure?', 'Your drawing has not been added to the document.', 'Discard', true)) return false; clearTimeout(S.typing); ui.ghost.hidden = true; S = null; ui.dialog.close(); return true; }
-  async function apply() { flushCode(); if (!S || !S.m.atoms.length) return; if (S.broken) { toast('Fix the code before adding the structure.'); ui.code.focus(); return; } const { onApply, display } = S, tex = command(); await close(true); onApply({ tex, display }); }
+  async function apply() { if (S?.live) { if (S.embedded) S.onDone(); else collapse(); return; } flushCode(); if (!S || !S.m.atoms.length) return; if (S.broken) { toast('Fix the code before adding the structure.'); ui.code.focus(); return; } const { onApply, display } = S, tex = command(); await close(true); onApply({ tex, display }); }
   async function leaveForCode() { flushCode(); const { onCode, display } = S, tex = S.m.atoms.length ? command() : ''; await close(true); onCode({ tex, display }); }
 
   /* ---------- Changes ---------- */
   function change(edit) { flushCode(); const m = S.m.copy(), picked = edit(m); commit(m, picked); }
-  function commit(m, picked) { S.m = m; S.touched = true; S.history.splice(S.at + 1); S.history.push(m.copy()); S.at++; S.selected = (picked || S.selected).filter(id => m.atom(id) || m.bond(id)); S.hover = null; refresh(); if (S.auto) fit(); else draw(); }
-  function travel(by) { flushCode(); if (!S.history[S.at + by]) return; S.at += by; S.m = S.history[S.at].copy(); S.selected = S.selected.filter(id => S.m.atom(id) || S.m.bond(id)); S.hover = null; refresh(); if (S.auto) fit(); else draw(); }
+  function commit(m, picked) { S.m = m; S.touched = true; S.history.splice(S.at + 1); S.history.push(m.copy()); S.at++; S.selected = (picked || S.selected).filter(id => m.atom(id) || m.bond(id)); S.hover = null; refresh(); if (S.auto) fit(); else draw(); tell(); }
+  function travel(by) { flushCode(); if (!S.history[S.at + by]) return; S.at += by; S.m = S.history[S.at].copy(); S.selected = S.selected.filter(id => S.m.atom(id) || S.m.bond(id)); S.hover = null; refresh(); if (S.auto) fit(); else draw(); tell(); }
   function codeTyped() { clearTimeout(S.typing); S.typed = true; S.typing = setTimeout(flushCode, 350); }
   function flushCode() {
     if (!S?.typed) return; clearTimeout(S.typing); S.typed = false; const code = ui.code.value.trim().replace(/^\\chemfig\s*\{([\s\S]*)\}$/, '$1');
-    try { const m = code ? read(code) : new Molecule(); S.broken = false; ui.problem.textContent = ''; S.m = m; S.touched = true; S.history.splice(S.at + 1); S.history.push(m.copy()); S.at++; S.selected = []; refresh(false); if (S.auto) fit(); else draw(); } catch (error) { S.broken = true; ui.problem.textContent = error.message; }
+    try { const m = code ? read(code) : new Molecule(); S.broken = false; ui.problem.textContent = ''; S.m = m; S.touched = true; S.history.splice(S.at + 1); S.history.push(m.copy()); S.at++; S.selected = []; refresh(false); if (S.auto) fit(); else draw(); tell(); } catch (error) { S.broken = true; ui.problem.textContent = error.message; }
   }
   const chosenAtoms = () => { const ids = new Set(S.selected.filter(id => S.m.atom(id))); for (const id of S.selected) { const b = S.m.bond(id); if (b) { ids.add(b.a); ids.add(b.b); } } return [...ids]; }, affected = () => { const ids = chosenAtoms(); return ids.length > 1 ? ids : S.m.atoms.map(a => a.id); };
   function turn(angle) { if (S.m.atoms.length > 1) change(m => { m.turn(affected(), angle); }); }
@@ -107,7 +125,7 @@
   /* ---------- View ---------- */
   const toWorld = event => { const r = ui.canvas.getBoundingClientRect(); return { x:(event.clientX - r.left - S.pan.x) / S.zoom, y:(event.clientY - r.top - S.pan.y) / S.zoom }; };
   function bounds(m) { if (!m.atoms.length) return { l:-60, r:60, t:-40, b:40 }; return Chem.draw(m.shape()).box; }
-  function fit() { const w = ui.canvas.clientWidth, height = ui.canvas.clientHeight, b = bounds(S.m), pad = 90; if (!w) return; S.zoom = Math.min(2.2, Math.max(.3, Math.min((w - pad * 2) / Math.max(b.r - b.l, 1), (height - pad * 2) / Math.max(b.b - b.t, 1)))); S.pan = { x:w / 2 - (b.l + b.r) / 2 * S.zoom, y:height / 2 - (b.t + b.b) / 2 * S.zoom }; draw(); }
+  function fit() { const w = ui.canvas.clientWidth, height = ui.canvas.clientHeight, b = bounds(S.m), pad = S.embedded ? 34 : 90; if (!w) return; S.zoom = Math.min(S.embedded ? 1.7 : 2.2, Math.max(.3, Math.min((w - pad * 2) / Math.max(b.r - b.l, 1), (height - pad * 2) / Math.max(b.b - b.t, 1)))); S.pan = { x:w / 2 - (b.l + b.r) / 2 * S.zoom, y:height / 2 - (b.t + b.b) / 2 * S.zoom }; draw(); }
   function zoomBy(factor, event) { const r = ui.canvas.getBoundingClientRect(), cx = event ? event.clientX - r.left : r.width / 2, cy = event ? event.clientY - r.top : r.height / 2, next = Math.min(5, Math.max(.3, S.zoom * factor)), k = next / S.zoom; S.auto = false; S.pan = { x:cx - (cx - S.pan.x) * k, y:cy - (cy - S.pan.y) * k }; S.zoom = next; draw(); }
   function hitTest(p, skip = null) {
     let best = null, near = 13; for (const a of S.m.atoms) { if (skip?.includes(a.id)) continue; const d = distance(a, p); if (d < near) { near = d; best = { atom:a.id }; } } if (best) return best;
@@ -157,7 +175,7 @@
   /* ---------- Keyboard and labels ---------- */
   function keyDown(event) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName), mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase(), one = S.selected.length === 1 ? S.selected[0] : null, a = one && S.m.atom(one), b = one && S.m.bond(one);
-    if (mod && key === 'enter') { event.preventDefault(); apply(); return; } if (mod && ['s', 'o', 'p'].includes(key)) { event.preventDefault(); return; } if (typing) return;
+    if (mod && key === 'enter') { event.preventDefault(); apply(); return; } if (mod && ['s', 'o', 'p'].includes(key)) { event.preventDefault(); return; } if (typing) return; if (S.embedded && key === 'escape' && (S.drag || S.selected.length)) { event.preventDefault(); event.stopPropagation(); if (S.drag) dragCancel(); else select([]); return; }
     if (mod && key === 'z') { event.preventDefault(); travel(event.shiftKey ? 1 : -1); return; } if (mod && key === 'y') { event.preventDefault(); travel(1); return; } if (event.target !== ui.canvas) return; if (mod && key === 'a') { event.preventDefault(); select(S.m.atoms.map(x => x.id)); return; } if (mod) return;
     if (key === 'delete' || key === 'backspace') { event.preventDefault(); removeSelected(); } else if (key.startsWith('arrow')) { event.preventDefault(); walk(key.slice(5)); } else if (b && '123'.includes(key)) change(m => { const x = m.bond(one); x.type = '-=~'[key - 1]; dropCircle(m, x); });
     else if (a) { if (key === 'tab') { event.preventDefault(); change(m => [m.grow(one).id]); } else if (key === 'enter' || key === 'f2') { event.preventDefault(); editLabel(one); } else if (key === '+' || key === '-') { event.preventDefault(); setCharge(one, charge(a) + (key === '+' ? 1 : -1)); } else if (KEYS[key]) { event.preventDefault(); change(m => { m.atom(one).text = KEYS[key]; }); } }
@@ -180,7 +198,7 @@
   function select(ids) { S.selected = ids; refresh(false); draw(); }
   function toast(message) { ui.toast.textContent = message; ui.toast.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 4200); }
   function refresh(code = true) {
-    ui.undo.disabled = S.at === 0; ui.redo.disabled = S.at === S.history.length - 1; ui.apply.disabled = !S.m.atoms.length; if (code) { ui.code.value = S.m.toChemfig(); ui.problem.textContent = ''; S.broken = false; } facts(); inspect();
+    ui.undo.disabled = S.at === 0; ui.redo.disabled = S.at === S.history.length - 1; ui.apply.disabled = !S.live && !S.m.atoms.length; if (code) { ui.code.value = S.m.toChemfig(); ui.problem.textContent = ''; S.broken = false; } facts(); inspect();
   }
   function facts() {
     const sum = S.m.composition(), over = S.m.overfull(), spare = S.m.unfilled(), rows = []; if (sum) { const [formula, sign] = sum.formula.split('^'); rows.push(h('strong', { html:formula.replace(/(\d+)/g, '<sub>$1</sub>') + (sign ? `<sup>${sign.replace('-', '−')}</sup>` : '') }), h('span', {}, `Relative mass ${sum.mass.toFixed(1)}`)); } else if (S.m.atoms.length) rows.push(h('span', {}, 'No formula: a label is not an element'));
@@ -203,7 +221,7 @@
       out.push(h('div', { class:'studio-actions' }, remove()));
     } else if (S.selected.length) out.push(h('h3', {}, `${S.selected.length} parts selected`), h('p', {}, 'Drag to move them together. The turn and flip buttons above act on the selection.'), h('div', { class:'studio-actions' }, remove()));
     else out.push(h('h3', {}, m.atoms.length ? 'Nothing selected' : 'Start drawing'), h('ul', { class:'studio-tips structure-tips' }, ['Drag a <b>ring</b>, <b>atom</b> or <b>group</b> onto the canvas.', 'Drop a group <b>on an atom</b> to attach it, or a ring <b>on a bond</b> to join them.', 'Pull the round <b>+</b> on an atom to draw a bond. Release on another atom to connect them.', 'Double-click a <b>bond</b> for double and triple, or an <b>atom</b> to type a label.', 'Keys: <kbd>O</kbd> <kbd>N</kbd> <kbd>C</kbd> … change an atom, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> set a bond, <kbd>Tab</kbd> adds, <kbd>Del</kbd> removes.'].map(tip => h('li', { html:tip }))));
-    if (S.choosePlace) out.push(h('label', { class:'structure-check structure-place' }, h('input', { type:'checkbox', checked:S.display, onchange:event => { S.display = event.target.checked; } }), 'On its own line, centred')); ui.inspector.replaceChildren(...out);
+    if (S.choosePlace) out.push(h('label', { class:'structure-check structure-place' }, h('input', { type:'checkbox', checked:S.display, onchange:event => { S.display = event.target.checked; } }), 'On its own line, centred')); ui.inspector.classList.toggle('idle', !S.selected.length); ui.inspector.replaceChildren(...out);
   }
-  root.StructureEditor = Object.freeze({ open, canEdit:tex => !!locate(tex), get isOpen() { return !!S; } });
+  root.StructureEditor = Object.freeze({ open, mount, unmount, expand, canEdit:tex => !!locate(tex), get isOpen() { return !!S && !S.live; } });
 })(globalThis);

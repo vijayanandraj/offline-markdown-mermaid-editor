@@ -27,7 +27,7 @@
 .table-grid textarea { position:absolute; inset:0; width:100%; height:100%; padding:7px 10px; border:0; border-radius:0; resize:none; overflow:hidden; background:transparent; color:transparent; caret-color:transparent; font:inherit; line-height:inherit; overflow-wrap:anywhere; cursor:cell; }
 .table-grid textarea:focus { outline:2px solid var(--accent); outline-offset:-1px; color:var(--text); caret-color:auto; cursor:text; }
 .table-grid textarea::selection { background:color-mix(in srgb, var(--accent) 35%, transparent); }
-.table-grid .cell:focus-within .view { visibility:hidden; }
+.table-grid .cell:has(textarea:focus) .view { visibility:hidden; }
 .table-grid.dragging, .table-grid.dragging * { cursor:grabbing; user-select:none; }
 .table-dialog .table-more { padding:3px; border-style:dashed; color:var(--muted); } .table-dialog .table-more.columns { width:26px; margin-top:26px; } .table-dialog .table-more.rows { height:26px; margin-left:34px; }
 .table-marker { position:absolute; z-index:2; border-radius:2px; background:#16a34a; pointer-events:none; } .table-marker.row { height:4px; } .table-marker.column { width:4px; } .table-marker[hidden] { display:none; }
