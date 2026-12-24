@@ -17,7 +17,7 @@ SciePad is for papers, lab reports, exam papers, and technical documents: anythi
 | **Diagrams** | A drag-and-drop studio for flowcharts, sequences, states, classes, and data models |
 | **Exam papers** | Marks with a running total, working space, page breaks, and (a), (i) numbering |
 
-Export to **PDF**, or to **Word** with equations that can still be edited there. Everything works offline. There are no accounts, and nothing is uploaded.
+Export to **PDF**, or to **Word** with equations that can still be edited there. Everything works offline. There are no accounts, and your documents are never uploaded.
 
 **Start from a template:** research paper, lab report, maths exam, physics exam, chemistry exam, low-level design, and instructions for AI coding assistants.
 
@@ -165,7 +165,9 @@ It is not code-signed, so Windows SmartScreen may warn the first time it runs; t
 
 ## Privacy
 
-Documents are stored on your device: in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images), or in the Windows app's own folder. There is no account system, analytics, or upload. A share link contains the document, so anyone who has the link can read it.
+Documents are stored on your device: in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images), or in the Windows app's own folder. There is no account system, and documents are never uploaded. A share link contains the document, so anyone who has the link can read it.
+
+sciepad.com counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which records things like which page was opened, which site the visitor came from, and how fast the page loaded. It uses no cookies, and nothing you write is sent, including what is inside a share link. The Windows app has no analytics.
 
 ## For developers
 
