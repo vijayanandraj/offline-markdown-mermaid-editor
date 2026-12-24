@@ -1,7 +1,7 @@
 <p align="center"><img src="src-tauri/icons/128x128.png" width="88" alt=""></p>
 <h1 align="center">SciePad</h1>
 <p align="center">A free, private editor for scientific and technical writing.</p>
-<p align="center"><b><a href="https://sciepad.vercel.app">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
+<p align="center"><b><a href="https://sciepad.vercel.app">See how it works</a></b> &nbsp;·&nbsp; <b><a href="https://sciepad.vercel.app/app/">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
 
 ![SciePad showing a finished page with a formula, the structure of aspirin and a table, and a panel of things to insert beside it](docs/images/editor.png)
 
@@ -189,6 +189,7 @@ Then open `index.html`. There is no framework or bundler: the page is `index.htm
 | `assets/templates.js` | The welcome page, document templates, and starter diagrams |
 | `assets/docx-export.js` | Word export |
 | `src-tauri/` | The Windows app |
+| `site/` | The landing page and its videos |
 
 ```bash
 npm test                                             # all of the above, except the screens
@@ -197,7 +198,7 @@ npm run app:dev                                      # run the Windows app from 
 npm run app:build                                    # build its installer, in src-tauri/target/release/bundle/nsis/
 ```
 
-The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Vercel publishes the website by running `npm run build`.
+The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Vercel publishes the website by running `npm run build:site`, which puts the landing page from `site/` at the top of `public/` and the editor under `public/app/`. The landing page passes older share links on to the editor.
 
 The app identifier and the browser storage names still say "offline-markdown-editor". That is deliberate: changing them would leave people's existing documents behind.
 

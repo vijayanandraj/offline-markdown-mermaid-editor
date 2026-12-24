@@ -5,6 +5,7 @@
   "description": "SciePad: a private, local-first editor for scientific and technical writing.",
   "scripts": {
     "build": "node scripts/copy-vendor.mjs",
+    "build:site": "npm run build && node scripts/build-site.mjs",
     "build:desktop": "node scripts/build-desktop.mjs",
     "test": "node --test tests/*.test.mjs",
     "tauri": "tauri",
