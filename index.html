@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SciePad</title>
-  <meta name="description" content="SciePad is a free, private editor for scientific and technical writing: formulas, chemistry, tables, diagrams, and exam papers, with PDF and Word export.">
+  <meta name="description" content="SciePad is a free, private editor for scientific and technical writing: formulas, physics, chemistry, tables, diagrams, and exam papers, with PDF and Word export.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <script src="./vendor/marked.umd.js"></script>
   <script src="./vendor/purify.min.js"></script>
@@ -12,6 +12,7 @@
   <script src="./vendor/docx.iife.js"></script>
   <script src="./vendor/katex/katex.min.js"></script>
   <script src="./vendor/katex/mhchem.min.js"></script>
+  <script src="./assets/physics.js"></script>
   <script src="./assets/icons.js"></script>
   <script src="./assets/templates.js"></script>
   <script src="./assets/history.js"></script>
@@ -84,9 +85,10 @@
         <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
         <button type="button" data-action="quote" data-icon="quote" data-icon-size="17" title="Block quote" aria-label="Block quote"></button><button type="button" data-action="bullets" data-icon="bullets" data-icon-size="17" title="Bullet list" aria-label="Bullet list"></button><button type="button" data-action="numbered" data-icon="numbered" data-icon-size="17" title="Numbered list" aria-label="Numbered list"></button><button type="button" data-action="link" data-icon="link" data-icon-size="17" title="Insert link" aria-label="Insert link"></button><span class="separator"></span>
         <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table editor" aria-label="Table editor"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
-        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, chemistry, and exam papers" aria-label="Maths, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, chemistry, and exam papers" hidden>
+        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, physics, chemistry, and exam papers" aria-label="Maths, physics, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, physics, chemistry, and exam papers" hidden>
           <button id="editFormulaButton" type="button" data-icon="wand" hidden>Edit formula at cursor</button>
           <button type="button" data-math="formula" data-icon="math" title="Formula editor (Ctrl+M)">Formula editor…</button>
+          <button type="button" data-math="physics" data-icon="atom" title="Equations, units, and constants">Physics editor…</button>
           <button type="button" data-math="draw" data-icon="molecule" title="Draw a molecule by drag and drop">Draw structure…</button>
           <button type="button" data-math="chemistry" data-icon="flask" title="Equations and structures (Ctrl+Shift+M)">Chemistry editor…</button>
           <p>For exam papers</p>
@@ -129,6 +131,7 @@
       <button type="button" data-document-template="paper" data-icon="documents" data-icon-size="19">Research paper</button>
       <button type="button" data-document-template="lab" data-icon="flask" data-icon-size="19">Lab report</button>
       <button type="button" data-document-template="exam" data-icon="exam" data-icon-size="19">Maths exam paper</button>
+      <button type="button" data-document-template="physics" data-icon="atom" data-icon-size="19">Physics exam paper</button>
       <button type="button" data-document-template="chemistry" data-icon="molecule" data-icon-size="19">Chemistry exam paper</button>
       <button type="button" data-document-template="lld" data-icon="blueprint" data-icon-size="19">Low-level design</button>
       <button type="button" data-document-template="skill" data-icon="skill" data-icon-size="19">Agent skill (SKILL.md)</button>
@@ -342,7 +345,7 @@
         splice(MathText.write(tex, display, { indent:formula.indent, previous:formula }), formula.start, formula.end); editor.focus(); setSaveStatus('Formula updated');
       } });
     }
-    /* kind is 'maths', 'chemistry' or 'draw'; a formula at the cursor opens for editing instead. */
+    /* kind is 'maths', 'physics', 'chemistry' or 'draw'; a formula at the cursor opens for editing instead. */
     function newFormula(kind) {
       const here = formulaAtCursor(); if (here) { editFormula(here); return; } const start = editor.selectionStart, end = editor.selectionEnd;
       openFormula({ tex:kind === 'draw' ? '' : editor.value.slice(start, end).trim(), display:kind === 'draw', isNew:true, kind:kind === 'draw' ? 'chemistry' : kind, draw:kind === 'draw', onApply:({ tex, display }) => {
@@ -656,7 +659,7 @@
       if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
       if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
       const { action, math } = event.target.closest('button')?.dataset || {};
-      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (math === 'chemistry' || math === 'draw') newFormula(math); else insertExamPiece(math); return; }
+      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (['physics', 'chemistry', 'draw'].includes(math)) newFormula(math); else insertExamPiece(math); return; }
       if (!action) return;
       if (action === 'math') { toggleMenu(mathButton, mathMenu); return; }
       if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }

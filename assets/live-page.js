@@ -205,7 +205,7 @@
   /* ---------- Things to insert ---------- */
   const DIAGRAMS = [['flowchart', 'Flowchart'], ['sequence', 'Sequence'], ['class', 'Class diagram'], ['state', 'States'], ['er', 'Data model'], ['gantt', 'Gantt chart']];
   const INSERT = [
-    ['', [['formula', 'Formula', 'math', 'maths equation fraction latex'], ['reaction', 'Reaction', 'flask', 'chemistry equation ion chemical'], ['molecule', 'Molecule', 'molecule', 'structure chemistry draw ring benzene'], ['table', 'Table', 'table', 'grid spreadsheet'], ['picture', 'Picture', 'image', 'image photo file'], ['code', 'Code', 'code-block', 'program listing']]],
+    ['', [['formula', 'Formula', 'math', 'maths equation fraction latex'], ['physics', 'Physics', 'atom', 'physics formula equation unit value constant'], ['reaction', 'Reaction', 'flask', 'chemistry equation ion chemical'], ['molecule', 'Molecule', 'molecule', 'structure chemistry draw ring benzene'], ['table', 'Table', 'table', 'grid spreadsheet'], ['picture', 'Picture', 'image', 'image photo file'], ['code', 'Code', 'code-block', 'program listing']]],
     ['Diagrams', DIAGRAMS.map(([type, name]) => ['diagram:' + type, name, type, 'diagram chart mermaid'])],
     ['Exam paper', [['question', 'Question', 'exam', 'number'], ['part', 'Part (a), (b)', 'numbered', 'sub question'], ['marks', 'Marks', 'marks', 'score points'], ['space', 'Working space', 'space', 'lines answer gap'], ['break', 'Page break', 'page', 'new page']]]
   ];
@@ -213,11 +213,11 @@
   async function insert(what) {
     closeMenu(); if (!on) return; if (tool) await finish(); const [name, type] = what.split(':');
     const text = async (source, pick, options) => { const at = await addBlock(source, options), from = at + source.indexOf(pick), unit = unitAt(from); if (unit) startText(unit, Math.max(from, unit.start), Math.min(unit.end, from + pick.length)); };
-    if (name === 'formula' || name === 'reaction' || name === 'molecule') {
+    if (name === 'formula' || name === 'physics' || name === 'reaction' || name === 'molecule') {
       // In the middle of a sentence a formula joins the sentence. On an empty line it gets a line of its own.
       const group = 'tool-' + ++sessions, here = active && !active.blank && isText(active.unit) && active.area.value.trim() && name !== 'molecule' && !/^(code|html)$/.test(active.kind); let start;
       if (here) { const { area } = active, a = area.selectionStart, b = area.selectionEnd, before = area.value[a - 1], after = area.value[b], lead = before && !/[\s(]/.test(before) ? ' ' : '', tail = after && /[A-Za-z0-9]/.test(after) ? ' ' : ''; area.setRangeText(`${lead}$${SQUARE}$${tail}`, a, b, 'start'); area.setSelectionRange(a + lead.length, a + lead.length); writeText({ group }); [start] = caret(); await finish(); }
-      else start = await addBlock(`$$\n${SQUARE}\n$$`, { group }); const formula = root.MathText.find(app.text()).find(item => item.start >= start - 1 && item.tex === SQUARE); if (formula) openFormula(formula, { kind:name === 'formula' ? 'maths' : 'chemistry', draw:name === 'molecule', fresh:true, group }); return;
+      else start = await addBlock(`$$\n${SQUARE}\n$$`, { group }); const formula = root.MathText.find(app.text()).find(item => item.start >= start - 1 && item.tex === SQUARE); if (formula) openFormula(formula, { kind:{ formula:'maths', physics:'physics' }[name] || 'chemistry', draw:name === 'molecule', fresh:true, group }); return;
     }
     if (name === 'table') { const blank = { header:true, align:['', '', ''], rows:Array.from({ length:3 }, () => ['', '', '']) }, group = 'tool-' + ++sessions, start = await addBlock(root.MarkdownTables.serialize(blank), { group }), found = root.MarkdownTables.find(app.text()).find(table => table.start >= start - 1); if (found) openTable(found, { fresh:blank, group }); return; }
     if (name === 'diagram') { const group = 'tool-' + ++sessions, start = await addBlock('```mermaid\n' + app.diagrams[type] + '\n```', { group }), found = root.DiagramModels.findBlocks(app.text()).find(block => block.bodyStart > start); if (found) openDiagram(found, { group }); return; }
