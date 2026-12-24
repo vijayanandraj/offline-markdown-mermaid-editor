@@ -11,6 +11,7 @@ SciePad is for papers, lab reports, exam papers, and technical documents: anythi
 | --- | --- |
 | **Formulas** | Buttons for maths, and parts you click and fill in, or LaTeX if you know it |
 | **Molecules** | A drag-and-drop structure editor that works out the formula and mass |
+| **Physics** | Buttons for equations, units, and constants, with shorthand for vectors, derivatives, and quantum notation |
 | **Reactions and units** | A chemistry palette, or mhchem commands |
 | **Tables** | A small spreadsheet that takes a paste from Excel or Google Sheets |
 | **Diagrams** | A drag-and-drop studio for flowcharts, sequences, states, classes, and data models |
@@ -18,7 +19,7 @@ SciePad is for papers, lab reports, exam papers, and technical documents: anythi
 
 Export to **PDF**, or to **Word** with equations that can still be edited there. Everything works offline. There are no accounts, and nothing is uploaded.
 
-**Start from a template:** research paper, lab report, maths exam, chemistry exam, low-level design, and instructions for AI coding assistants.
+**Start from a template:** research paper, lab report, maths exam, physics exam, chemistry exam, low-level design, and instructions for AI coding assistants.
 
 > SciePad was called "Offline Markdown Editor" until version 1.2, at offline-markdown-mermaid-editor.vercel.app. That address still works. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
 
@@ -69,6 +70,23 @@ Drawings are saved as [chemfig](https://ctan.org/pkg/chemfig) code, a syntax use
 | `\schemestart \chemfig{A} \arrow{->[heat]} \chemfig{B} \schemestop` | A reaction scheme |
 
 Structures are drawn by a renderer written for SciePad. It covers atoms, all nine bond types, angles, branches, rings and fused rings, hooks, charges and lone pairs, `\definesubmol`, `\chemname`, and one-line schemes. Electron-pushing arrows (`\chemmove`), vertical or branching schemes, and polymer brackets are not supported. Anything it cannot draw is shown in red with the reason, rather than drawn wrongly.
+
+## Physics
+
+**Physics** under Insert has equations for mechanics, electricity, waves and light, heat, and modern physics, along with units and constants. Click a unit while a value is chosen to add it to that value.
+
+| Type this | To get this |
+| --- | --- |
+| `$\pu{9.8 m s-2}$`, `$\pu{3.0E8 m s-1}$` | A value with its unit; `E8` becomes × 10⁸ |
+| `$\dv{x}{t}$`, `$\dv[2]{x}{t}$` | A derivative, and a second derivative |
+| `$\pdv{f}{x}$`, `$\pdv{f}{x}{y}$` | Partial derivatives |
+| `$\vb{F}$`, `$\va{F}$`, `$\vu{n}$` | A vector in bold, with an arrow, or a unit vector |
+| `$\grad$`, `$\divergence$`, `$\curl$`, `$\laplacian$` | ∇, ∇·, ∇×, ∇² |
+| `$\abs{x}$`, `$\norm{v}$`, `$\order{x^2}$`, `$\dd$` | Size, length, order, and an upright d |
+| `$\bra{a}$`, `$\ket{b}$`, `$\braket{a \| b}$` | Quantum states |
+| `$\ev{A}$`, `$\mel{a}{H}{b}$`, `$\comm{x}{p}$`, `$\acomm{x}{p}$` | Expectation values, matrix elements, and commutators |
+
+The names follow the LaTeX [physics](https://ctan.org/pkg/physics) package. Circuits, force diagrams, and ray diagrams cannot be drawn yet; add those as pictures.
 
 ## Maths and exam papers
 

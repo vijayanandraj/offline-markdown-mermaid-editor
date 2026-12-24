@@ -7,7 +7,7 @@
   const LARGE = /^\\(sum|prod|int|iint|iiint|oint|lim|max|min|bigcup|bigcap|log|limsup|liminf|coprod)$/;
   const WORDS = /^\\(text|textbf|textit|textrm|mathrm|operatorname)$/, CHEMISTRY = /^\\(ce|pu)$/, SIZED = /^\\(left|right|middle|big|Big|bigg|Bigg|bigl|bigr|Bigl|Bigr)$/;
   const SIGNS = { alpha:'α', beta:'β', gamma:'γ', delta:'δ', epsilon:'ϵ', varepsilon:'ε', theta:'θ', lambda:'λ', mu:'μ', pi:'π', rho:'ρ', sigma:'σ', tau:'τ', phi:'ϕ', omega:'ω', eta:'η', kappa:'κ', nu:'ν', xi:'ξ', psi:'ψ', chi:'χ', zeta:'ζ', Delta:'Δ', Sigma:'Σ', Omega:'Ω', Phi:'Φ', Gamma:'Γ', Theta:'Θ', Lambda:'Λ', Pi:'Π', Psi:'Ψ',
-    times:'×', div:'÷', pm:'±', mp:'∓', cdot:'·', le:'≤', leq:'≤', ge:'≥', geq:'≥', neq:'≠', ne:'≠', approx:'≈', equiv:'≡', propto:'∝', infty:'∞', to:'→', rightarrow:'→', Rightarrow:'⇒', Leftrightarrow:'⇔', angle:'∠', triangle:'△', perp:'⊥', parallel:'∥', cong:'≅', sim:'∼', in:'∈', notin:'∉', subset:'⊂', subseteq:'⊆', cup:'∪', cap:'∩', emptyset:'∅', forall:'∀', exists:'∃', therefore:'∴', because:'∵', partial:'∂', nabla:'∇', ll:'≪', gg:'≫', ldots:'…', circ:'∘' };
+    times:'×', div:'÷', pm:'±', mp:'∓', cdot:'·', le:'≤', leq:'≤', ge:'≥', geq:'≥', neq:'≠', ne:'≠', approx:'≈', equiv:'≡', propto:'∝', infty:'∞', to:'→', rightarrow:'→', Rightarrow:'⇒', Leftrightarrow:'⇔', angle:'∠', triangle:'△', perp:'⊥', parallel:'∥', cong:'≅', sim:'∼', in:'∈', notin:'∉', subset:'⊂', subseteq:'⊆', cup:'∪', cap:'∩', emptyset:'∅', forall:'∀', exists:'∃', therefore:'∴', because:'∵', partial:'∂', nabla:'∇', ll:'≪', gg:'≫', ldots:'…', circ:'∘', hbar:'ℏ' };
   const NAMES = Object.fromEntries(Object.entries(SIGNS).reverse().map(([name, sign]) => [sign, name])); // the first name listed for a sign wins
 
   function closing(tex, at, open = '{', close = '}') { let depth = 0; for (let i = at; i < tex.length; i++) { if (tex[i] === '\\') i++; else if (tex[i] === open) depth++; else if (tex[i] === close && --depth === 0) return i; } return -1; }
@@ -41,7 +41,7 @@
           if (/^\\(chemfig|schemestart|chemname)$/.test(name)) throw new Error('A structure has no parts');
           if (LARGE.test(name)) { flush(i); i = next; last = 'large'; continue; }
           let at = next; while (tex[at] === ' ') at++;
-          if (tex[at] === '{' || (tex[at] === '[' && name === '\\sqrt')) {
+          if (tex[at] === '{' || (tex[at] === '[' && /^\\(sqrt|dv|pdv)$/.test(name))) {
             flush(i); if (tex[at] === '[') { const end = closing(tex, at, '[', ']'); if (end < 0) throw new Error('Unbalanced brackets'); add(at + 1, end); at = end + 1; }
             const kind = WORDS.test(name) ? 'words' : CHEMISTRY.test(name) ? 'chemistry' : null; while (tex[at] === '{') { at = group(at, kind, i); if (/^\\(vec|bar|hat|mathbf|mathbb|mathrm|text|ce|pu|overline|sqrt)$/.test(name)) break; } i = at; last = 'group'; continue;
           }
@@ -59,7 +59,7 @@
   /* The source with each part marked, so a click on the drawn formula can be traced to it. */
   function marked(tex, list) {
     let out = '', at = 0;
-    for (const [index, part] of list.entries()) { const start = part.from ?? part.start, end = part.to ?? part.end, body = tex.slice(start, end); out += tex.slice(at, start); out += /^\s*$/.test(body) ? `\\htmlData{part=${index}}{\\square}` : `\\htmlData{part=${index}}{${body}}`; at = end; }
+    for (const [index, part] of list.entries()) { const start = part.from ?? part.start, end = part.to ?? part.end, body = tex.slice(start, end); out += tex.slice(at, start); const mark = `\\htmlData{part=${index}}{${/^\s*$/.test(body) ? '\\square' : body}}`; out += /[\^_]\s*$/.test(out) ? `{${mark}}` : mark; at = end; } // a power without braces, as in \frac{a}{b}^2, needs them now
     return out + tex.slice(at);
   }
   /* What a person sees in the box for a part, and what they type turned back into LaTeX. */

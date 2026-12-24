@@ -40,6 +40,7 @@
     math:'<path d="M18 7V4H6l7 8-7 8h12v-3"/>', marks:'<circle cx="12" cy="12" r="9"/><path d="M10 9.500l2.500-2V17M10 17h5"/>', space:'<path d="M4 4h16M4 20h16"/><path d="M12 7.500v9M9.500 10L12 7.500l2.500 2.500M9.500 14l2.500 2.500 2.500-2.500"/>',
     page:'<path d="M5 9V3h14v6M5 15v6h14v-6"/><path d="M2.500 12h3M8 12h3M13.500 12h3M19 12h2.500"/>', exam:'<path d="M5 3h14v18H5z"/><path d="M8.500 7.500h7M8.500 11h3.500"/><path d="M8.500 16l2 2 4.500-4.500"/>',
     flask:'<path d="M9 3h6M10 3v6L4.500 18.500A1.700 1.700 0 0 0 6 21h12a1.700 1.700 0 0 0 1.500-2.500L14 9V3"/><path d="M7.500 14.500h9"/>',
+    atom:'<circle cx="12" cy="12" r="1.200"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="9.500" ry="3.800" transform="rotate(120 12 12)"/>',
     // Structure editor
     molecule:'<path d="M9 4.500l5.200 3v6L9 16.500l-5.200-3v-6z"/><path d="M14.200 13.500l3.600 2.100"/><circle cx="19.800" cy="16.800" r="2"/><path d="M9 7.200l3 1.700v3.400"/>',
     'rotate-left':'<path d="M4 9a8.500 8.500 0 1 1-.5 5"/><path d="M4 3.500V9h5.500"/>', 'rotate-right':'<path d="M20 9a8.500 8.500 0 1 0 .5 5"/><path d="M20 3.500V9h-5.500"/>',
