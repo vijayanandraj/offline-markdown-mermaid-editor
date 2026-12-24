@@ -352,7 +352,12 @@
 
   /* ---------- Commands from buttons ---------- */
   const inText = () => active && !/^(code|html|raw)$/.test(active.kind);
-  function wrap(mark) { if (!active) return; const { area } = active, a = area.selectionStart, b = area.selectionEnd, { value } = area; active.caret = caret(); if (a !== b && value.slice(a - mark.length, a) === mark && value.slice(b, b + mark.length) === mark) { area.setRangeText(value.slice(a, b), a - mark.length, b + mark.length, 'select'); } else { const inside = value.slice(a, b) || 'text'; area.setRangeText(mark + inside + mark, a, b, 'end'); area.setSelectionRange(a + mark.length, a + mark.length + inside.length); } writeText(); area.focus({ preventScroll:true }); showPanel(); }
+  function wrap(mark) {
+    if (!active) return; const { area } = active, a = area.selectionStart, b = area.selectionEnd, { value } = area, left = a === b && B.leaveMark(value, a, mark); active.caret = caret();
+    if (left) { area.value = left.text; area.setSelectionRange(left.at, left.at); if (left.text !== value) writeText(); area.focus({ preventScroll:true }); showPanel(); return; }
+    if (a !== b && value.slice(a - mark.length, a) === mark && value.slice(b, b + mark.length) === mark) { area.setRangeText(value.slice(a, b), a - mark.length, b + mark.length, 'select'); } else { const inside = value.slice(a, b) || 'text'; area.setRangeText(mark + inside + mark, a, b, 'end'); area.setSelectionRange(a + mark.length, a + mark.length + inside.length); }
+    writeText(); area.focus({ preventScroll:true }); showPanel();
+  }
   function put(text, choose = null) { if (!active) return false; const { area } = active, a = area.selectionStart; active.caret = caret(); area.setRangeText(text, a, area.selectionEnd, 'end'); if (choose) { const at = a + text.indexOf(choose); area.setSelectionRange(at, at + choose.length); } writeText(); area.focus({ preventScroll:true }); return true; }
   function heading(depth) { if (!inText() || active.unit.item) return; const { area } = active, text = area.value.replace(/^ {0,3}(#{1,6}\s+|>\s?)/, ''); active.caret = caret(); area.value = (depth ? '#'.repeat(depth) + ' ' : '') + text.replace(/\n/g, depth ? ' ' : '\n'); area.setSelectionRange(area.value.length, area.value.length); writeText(); active.kind = depth ? 'heading' : 'text'; dress(); area.focus({ preventScroll:true }); showPanel(); }
   function quote() { if (!inText() || active.unit.item) return; const { area } = active, quoted = /^>/.test(area.value); active.caret = caret(); area.value = area.value.split('\n').map(line => quoted ? line.replace(/^>\s?/, '') : '> ' + line).join('\n'); writeText(); active.kind = quoted ? 'text' : 'quote'; dress(); area.focus({ preventScroll:true }); showPanel(); }

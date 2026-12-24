@@ -148,5 +148,24 @@
     }
     return markdown;
   }
-  root.MarkdownBlocks = Object.freeze({ read, html, leaves, isObject:unit => OBJECTS.has(unit?.kind), toSource, sourceOffset, textOffset, offsetFor, fold, outline, marksIn, setMarks, shiftQuestions });
+  /* ---------- Bold, italic and the like ---------- */
+  /* Whether bold, italic, strikethrough or code (by its mark) has been started and not ended before a position. */
+  function isOpen(text, at, mark) {
+    const sign = mark[0], hide = part => ' '.repeat(part.length), plain = sign === '`' ? text : text.replace(/`[^`]*`|\$[^$]*\$/g, hide), runs = new RegExp(`\\\\.|\\${sign}+`, 'g'); let bold = false, slanted = false, open = false;
+    for (const { 0:run, index } of plain.slice(0, at).matchAll(runs)) {
+      if (run[0] !== sign || (!/\S/.test(plain[index - 1] || ' ') && !/\S/.test(plain[index + run.length] || ' '))) continue; // a lone sign with space around it is only a sign
+      if (sign !== '*') { if (run.length === mark.length) open = !open; } else if (run.length < 4) { if (run.length > 1) bold = !bold; if (run.length !== 2) slanted = !slanted; }
+    }
+    return sign !== '*' ? open : mark === '**' ? bold : slanted;
+  }
+  /* Ends bold (or another mark) when the caret is just before the mark that closes it: { text, at }, or null when it is anywhere else.
+     Spaces typed last move outside, because Markdown does not see "**bold **" as bold. A pair with nothing in it goes away. */
+  function leaveMark(text, at, mark) {
+    let after = 0; while (text[at + after] === mark[0]) after++; if (mark === '*' ? after % 2 === 0 : after < mark.length) return null;
+    const inside = text.slice(0, at).replace(/[ \t]+$/, ''), gap = text.slice(inside.length, at), rest = text.slice(at + mark.length);
+    if (inside.endsWith(mark) && !isOpen(text, inside.length - mark.length, mark)) { const kept = inside.slice(0, -mark.length) + gap; return { text:kept + rest, at:kept.length }; }
+    if (!isOpen(text, at, mark)) return null;
+    return { text:inside + mark + gap + rest, at:at + mark.length };
+  }
+  root.MarkdownBlocks = Object.freeze({ read, html, leaves, isObject:unit => OBJECTS.has(unit?.kind), toSource, sourceOffset, textOffset, offsetFor, fold, outline, marksIn, setMarks, shiftQuestions, leaveMark });
 })(globalThis);

@@ -72,3 +72,15 @@ test('adding a question numbers the ones after it again', () => {
   const long = Array.from({ length:9 }, (_, i) => `${i + 1}. Q${i + 1} [1 mark]\n\n   more\n\n   1. part`).join('\n\n'), wide = shiftQuestions('1. New [1 mark]\n\n' + long, 3, marked); assert.match(wide, /\n10\. Q9 \[1 mark\]\n\n    more\n\n    1\. part$/); assert.equal(units(wide).length, units(long).length + 1);
 });
 test('an empty last item is written in after its marker', () => { for (const [text, at] of [['- a\n- ', 6], ['1. a\n   - b\n   - \n\nend', 17], ['1. a\n2. \n\nnext', 8]]) { const unit = units(text).find(unit => !unit.text); assert.equal(unit.start, at, JSON.stringify(text)); } });
+/* The caret is shown as | in these. */
+const leave = (shown, mark) => { const at = shown.indexOf('|'), out = globalThis.MarkdownBlocks.leaveMark(shown.replace('|', ''), at, mark); return out && out.text.slice(0, out.at) + '|' + out.text.slice(out.at); };
+test('ending bold, italic, strikethrough and code steps past the closing mark', () => {
+  for (const [mark, from, to] of [['**', 'one **two|**', 'one **two**|'], ['**', 'one **two|** three', 'one **two**| three'], ['*', '*two|*', '*two*|'], ['~~', '~~two|~~', '~~two~~|'], ['`', '`two|`', '`two`|'],
+    ['*', '***two|***', '***two*|**'], ['**', '***two|***', '***two**|*'], ['**', '**a** and **b|**', '**a** and **b**|'], ['**', '* **two|**', '* **two**|'], ['**', '`a**b` **two|**', '`a**b` **two**|'], ['*', '$a*b$ *two|*', '$a*b$ *two*|']]) assert.equal(leave(from, mark), to);
+});
+test('spaces typed before ending bold move outside it, and an empty pair goes away', () => {
+  assert.equal(leave('one **two |**', '**'), 'one **two** |'); assert.equal(leave('one **|**', '**'), 'one |'); assert.equal(leave('one ** |** x', '**'), 'one  | x'); assert.equal(leave('***|***', '**'), '*|*'); assert.equal(leave('**a *b* |**', '**'), '**a *b*** |');
+});
+test('bold is only ended where it closes', () => {
+  for (const [mark, text] of [['**', 'one | two'], ['**', 'one |**two**'], ['**', '**tw|o**'], ['*', '**two|**'], ['**', '*two|*'], ['**', '**a**|'], ['**', 'a \\** b|**c**'], ['*', '2 * 3 |*x*']]) assert.equal(leave(text, mark), null, text);
+});

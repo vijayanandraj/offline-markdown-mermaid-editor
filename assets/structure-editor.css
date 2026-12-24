@@ -7,14 +7,15 @@
 .structure-part.atom svg, .structure-part.mark svg { font-size:16px; } .structure-part.group svg { font-size:11px; }
 .structure .studio-code textarea { white-space:pre-wrap; overflow-wrap:anywhere; }
 .structure-canvas { color:var(--text); } .structure-canvas.empty::before { content:"Drag a ring or an atom here to start"; position:absolute; inset:0; display:grid; place-items:center; color:var(--muted); font-size:15px; pointer-events:none; }
-.structure-svg { position:absolute; inset:0; width:100%; height:100%; }
+/* The drawing is made anew at every change. The canvas takes the presses, because a browser sends no click or double-click when what was pressed is gone. */
+.structure-svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
 .structure-svg text { user-select:none; }
 .structure-svg .under rect, .structure-svg .under line { fill:none; vector-effect:non-scaling-stroke; }
 .structure-svg .under .hover { stroke:var(--accent); stroke-width:1.5; opacity:.6; } .structure-svg .under rect.selected { stroke:var(--accent); stroke-width:2; fill:color-mix(in srgb, var(--accent) 14%, transparent); }
 .structure-svg .under rect.target { stroke:#16a34a; stroke-width:2; fill:color-mix(in srgb, #16a34a 14%, transparent); } .structure-svg .under .warn { stroke:#dc2626; stroke-width:1.5; stroke-dasharray:4 3; }
 .structure-svg .under .wide { stroke-width:15; stroke-linecap:round; opacity:.25; } .structure-svg .under line.selected { stroke:var(--accent); } .structure-svg .under line.target { stroke:#16a34a; }
 .structure-svg .marquee { fill:color-mix(in srgb, var(--accent) 12%, transparent); stroke:var(--accent); stroke-width:1; vector-effect:non-scaling-stroke; stroke-dasharray:4 3; }
-.structure-svg .handle { cursor:crosshair; } .structure-svg .handle circle { fill:var(--accent); stroke:var(--panel); stroke-width:2; } .structure-svg .handle .reach { fill:transparent; stroke:none; } .structure-svg .handle path { fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; } .structure-svg .handle:hover circle:not(.reach) { fill:#16a34a; }
+.structure-svg .handle { pointer-events:all; cursor:crosshair; } .structure-svg .handle circle { fill:var(--accent); stroke:var(--panel); stroke-width:2; } .structure-svg .handle .reach { fill:transparent; stroke:none; } .structure-svg .handle path { fill:none; stroke:#fff; stroke-width:2; stroke-linecap:round; } .structure-svg .handle:hover circle:not(.reach) { fill:#16a34a; }
 body.dark .structure-svg .handle path { stroke:#0b1220; }
 .structure-inline { width:110px; min-width:0; }
 .structure-facts { display:flex; flex-wrap:wrap; align-items:baseline; gap:3px 12px; min-height:26px; margin-bottom:10px; } .structure-facts strong { font-size:18px; } .structure-facts span { color:var(--muted); font-size:12.5px; } .structure-facts em { width:100%; color:var(--error); font-size:12.5px; font-style:normal; }
