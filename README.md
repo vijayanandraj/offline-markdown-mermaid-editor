@@ -1,7 +1,7 @@
 <p align="center"><img src="src-tauri/icons/128x128.png" width="88" alt=""></p>
 <h1 align="center">SciePad</h1>
 <p align="center">A free, private editor for scientific and technical writing.</p>
-<p align="center"><b><a href="https://sciepad.vercel.app">See how it works</a></b> &nbsp;·&nbsp; <b><a href="https://sciepad.vercel.app/app/">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
+<p align="center"><b><a href="https://sciepad.com">See how it works</a></b> &nbsp;·&nbsp; <b><a href="https://sciepad.com/app/">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
 
 ![SciePad showing a finished page with a formula, the structure of aspirin and a table, and a panel of things to insert beside it](docs/images/editor.png)
 
@@ -21,7 +21,7 @@ Export to **PDF**, or to **Word** with equations that can still be edited there.
 
 **Start from a template:** research paper, lab report, maths exam, physics exam, chemistry exam, low-level design, and instructions for AI coding assistants.
 
-> SciePad was called "Offline Markdown Editor" until version 1.2, at offline-markdown-mermaid-editor.vercel.app. That address still works. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
+> SciePad used to be at [sciepad.vercel.app](https://sciepad.vercel.app/app/), and before that at [offline-markdown-mermaid-editor.vercel.app](https://offline-markdown-mermaid-editor.vercel.app/app/), when it was called "Offline Markdown Editor". Those addresses still work. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
 
 ## Writing on the page
 
@@ -198,7 +198,7 @@ npm run app:dev                                      # run the Windows app from 
 npm run app:build                                    # build its installer, in src-tauri/target/release/bundle/nsis/
 ```
 
-The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Vercel publishes the website by running `npm run build:site`, which puts the landing page from `site/` at the top of `public/` and the editor under `public/app/`. The landing page passes older share links on to the editor.
+The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Cloudflare Pages publishes sciepad.com by running `npm run build:site`, which puts the landing page from `site/` at the top of `public/` and the editor under `public/app/`. The landing page passes older share links on to the editor. Vercel publishes the same site at the earlier addresses, so that people can copy their documents from there.
 
 The app identifier and the browser storage names still say "offline-markdown-editor". That is deliberate: changing them would leave people's existing documents behind.
 
