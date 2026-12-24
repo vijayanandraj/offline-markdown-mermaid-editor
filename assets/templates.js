@@ -279,6 +279,108 @@ flowchart LR
    3. $(2, -1)$
 4. $\left[x^3 + x\right]_0^2 = 10$
 5. $BC^2 = 7^2 + 9^2 - 2(7)(9)\cos 60^\circ = 67$, so $BC = \sqrt{67}\text{ cm}$` },
+      physics: { name:'Physics exam paper', markdown:String.raw`# [School name]
+
+## Physics — [Paper title]
+
+| | |
+| --- | --- |
+| **Name:** | **Class:** |
+| **Date:** | **Time allowed:** 45 minutes |
+
+**Total: 25 marks**
+
+- Answer **all** questions and show your working.
+- Give a unit with every numerical answer.
+- Use $g = \pu{9.8 m s-2}$ and $h = \pu{6.63E-34 J s}$
+
+---
+
+## Section A
+
+1. State which of these are vectors: speed, displacement, mass, force. [2 marks]
+
+   \vspace{1.5cm}
+
+2. A car speeds up uniformly from $\pu{5.0 m s-1}$ to $\pu{20.0 m s-1}$ in $\pu{6.0 s}$.
+
+   1. Calculate its acceleration. [2 marks]
+   2. Calculate how far it travels in this time. [2 marks]
+
+   \vspace{4cm}
+
+3. Resistors of $\pu{4.0 \Omega}$ and $\pu{6.0 \Omega}$ are connected in parallel across a $\pu{12 V}$ battery. The battery has no internal resistance.
+
+   1. Calculate the combined resistance. [2 marks]
+   2. Calculate the current from the battery. [1 mark]
+   3. Calculate the power dissipated in the $\pu{6.0 \Omega}$ resistor. [2 marks]
+
+   \vspace{5cm}
+
+\newpage
+
+## Section B
+
+4. A student measures the period $T$ of a simple pendulum for three lengths $l$.
+
+   | $l$ / $\pu{m}$ | $T$ / $\pu{s}$ | $T^2$ / $\pu{s2}$ |
+   | :---: | :---: | :---: |
+   | 0.25 | 1.00 | |
+   | 0.50 | 1.42 | |
+   | 1.00 | 2.01 | |
+
+   1. Complete the last column. [2 marks]
+   2. State what the results show about how $T^2$ depends on $l$. [1 mark]
+   3. The period is given by
+
+      $$
+      T = 2\pi\sqrt{\frac{l}{g}}
+      $$
+
+      Use the last row to find a value for $g$. [3 marks]
+
+   \vspace{4cm}
+
+5. Light of frequency $\pu{8.0E14 Hz}$ falls on a metal with a work function of $\pu{3.7E-19 J}$.
+
+   1. State what is meant by the work function. [1 mark]
+   2. Calculate the maximum kinetic energy of the emitted electrons. [3 marks]
+
+   \vspace{4cm}
+
+6. Radium-226 decays by emitting an alpha particle.
+
+   $$
+   \ce{^{226}_{88}Ra -> ^{A}_{Z}Rn + ^{4}_{2}He}
+   $$
+
+   1. State the values of $A$ and $Z$. [2 marks]
+   2. The activity of a radon sample falls from $\pu{800 Bq}$ to $\pu{100 Bq}$ in 11.4 days. Calculate its half-life. [2 marks]
+
+   \vspace{3cm}
+
+\newpage
+
+## Answers
+
+1. Displacement and force
+2. Uniform acceleration
+   1. $a = \dfrac{v - u}{t} = \dfrac{20.0 - 5.0}{6.0} = \pu{2.5 m s-2}$
+   2. $s = \dfrac{u + v}{2}\,t = \dfrac{5.0 + 20.0}{2} \times 6.0 = \pu{75 m}$
+3. Parallel resistors
+   1. $\dfrac{1}{R} = \dfrac{1}{4.0} + \dfrac{1}{6.0}$, so $R = \pu{2.4 \Omega}$
+   2. $I = \dfrac{V}{R} = \dfrac{12}{2.4} = \pu{5.0 A}$
+   3. $P = \dfrac{V^2}{R} = \dfrac{12^2}{6.0} = \pu{24 W}$
+4. Simple pendulum
+   1. 1.00, 2.02, 4.04
+   2. $T^2$ is directly proportional to $l$.
+   3. $g = \dfrac{4\pi^2 l}{T^2} = \dfrac{4\pi^2 \times 1.00}{4.04} = \pu{9.8 m s-2}$
+5. Photoelectric effect
+   1. The least energy needed to remove an electron from the surface of the metal
+   2. $E_k = hf - \phi = (6.63 \times 10^{-34})(8.0 \times 10^{14}) - 3.7 \times 10^{-19} = \pu{1.6E-19 J}$
+6. Radioactive decay
+   1. $A = 222$ and $Z = 86$
+   2. The activity halves three times ($800 \to 400 \to 200 \to 100$), so the half-life is $11.4 \div 3 = 3.8$ days.` },
       chemistry: { name:'Chemistry exam paper', markdown:String.raw`# [School name]
 
 ## Chemistry — [Paper title]

@@ -205,7 +205,7 @@
   /* ---------- Things to insert ---------- */
   const DIAGRAMS = [['flowchart', 'Flowchart'], ['sequence', 'Sequence'], ['class', 'Class diagram'], ['state', 'States'], ['er', 'Data model'], ['gantt', 'Gantt chart']];
   const INSERT = [
-    ['', [['formula', 'Formula', 'math', 'maths equation fraction latex'], ['reaction', 'Reaction', 'flask', 'chemistry equation ion chemical'], ['molecule', 'Molecule', 'molecule', 'structure chemistry draw ring benzene'], ['table', 'Table', 'table', 'grid spreadsheet'], ['picture', 'Picture', 'image', 'image photo file'], ['code', 'Code', 'code-block', 'program listing']]],
+    ['', [['formula', 'Formula', 'math', 'maths equation fraction latex'], ['physics', 'Physics', 'atom', 'physics formula equation unit value constant'], ['reaction', 'Reaction', 'flask', 'chemistry equation ion chemical'], ['molecule', 'Molecule', 'molecule', 'structure chemistry draw ring benzene'], ['table', 'Table', 'table', 'grid spreadsheet'], ['picture', 'Picture', 'image', 'image photo file'], ['code', 'Code', 'code-block', 'program listing']]],
     ['Diagrams', DIAGRAMS.map(([type, name]) => ['diagram:' + type, name, type, 'diagram chart mermaid'])],
     ['Exam paper', [['question', 'Question', 'exam', 'number'], ['part', 'Part (a), (b)', 'numbered', 'sub question'], ['marks', 'Marks', 'marks', 'score points'], ['space', 'Working space', 'space', 'lines answer gap'], ['break', 'Page break', 'page', 'new page']]]
   ];
@@ -213,11 +213,11 @@
   async function insert(what) {
     closeMenu(); if (!on) return; if (tool) await finish(); const [name, type] = what.split(':');
     const text = async (source, pick, options) => { const at = await addBlock(source, options), from = at + source.indexOf(pick), unit = unitAt(from); if (unit) startText(unit, Math.max(from, unit.start), Math.min(unit.end, from + pick.length)); };
-    if (name === 'formula' || name === 'reaction' || name === 'molecule') {
+    if (name === 'formula' || name === 'physics' || name === 'reaction' || name === 'molecule') {
       // In the middle of a sentence a formula joins the sentence. On an empty line it gets a line of its own.
       const group = 'tool-' + ++sessions, here = active && !active.blank && isText(active.unit) && active.area.value.trim() && name !== 'molecule' && !/^(code|html)$/.test(active.kind); let start;
       if (here) { const { area } = active, a = area.selectionStart, b = area.selectionEnd, before = area.value[a - 1], after = area.value[b], lead = before && !/[\s(]/.test(before) ? ' ' : '', tail = after && /[A-Za-z0-9]/.test(after) ? ' ' : ''; area.setRangeText(`${lead}$${SQUARE}$${tail}`, a, b, 'start'); area.setSelectionRange(a + lead.length, a + lead.length); writeText({ group }); [start] = caret(); await finish(); }
-      else start = await addBlock(`$$\n${SQUARE}\n$$`, { group }); const formula = root.MathText.find(app.text()).find(item => item.start >= start - 1 && item.tex === SQUARE); if (formula) openFormula(formula, { kind:name === 'formula' ? 'maths' : 'chemistry', draw:name === 'molecule', fresh:true, group }); return;
+      else start = await addBlock(`$$\n${SQUARE}\n$$`, { group }); const formula = root.MathText.find(app.text()).find(item => item.start >= start - 1 && item.tex === SQUARE); if (formula) openFormula(formula, { kind:{ formula:'maths', physics:'physics' }[name] || 'chemistry', draw:name === 'molecule', fresh:true, group }); return;
     }
     if (name === 'table') { const blank = { header:true, align:['', '', ''], rows:Array.from({ length:3 }, () => ['', '', '']) }, group = 'tool-' + ++sessions, start = await addBlock(root.MarkdownTables.serialize(blank), { group }), found = root.MarkdownTables.find(app.text()).find(table => table.start >= start - 1); if (found) openTable(found, { fresh:blank, group }); return; }
     if (name === 'diagram') { const group = 'tool-' + ++sessions, start = await addBlock('```mermaid\n' + app.diagrams[type] + '\n```', { group }), found = root.DiagramModels.findBlocks(app.text()).find(block => block.bodyStart > start); if (found) openDiagram(found, { group }); return; }
@@ -352,7 +352,12 @@
 
   /* ---------- Commands from buttons ---------- */
   const inText = () => active && !/^(code|html|raw)$/.test(active.kind);
-  function wrap(mark) { if (!active) return; const { area } = active, a = area.selectionStart, b = area.selectionEnd, { value } = area; active.caret = caret(); if (a !== b && value.slice(a - mark.length, a) === mark && value.slice(b, b + mark.length) === mark) { area.setRangeText(value.slice(a, b), a - mark.length, b + mark.length, 'select'); } else { const inside = value.slice(a, b) || 'text'; area.setRangeText(mark + inside + mark, a, b, 'end'); area.setSelectionRange(a + mark.length, a + mark.length + inside.length); } writeText(); area.focus({ preventScroll:true }); showPanel(); }
+  function wrap(mark) {
+    if (!active) return; const { area } = active, a = area.selectionStart, b = area.selectionEnd, { value } = area, left = a === b && B.leaveMark(value, a, mark); active.caret = caret();
+    if (left) { area.value = left.text; area.setSelectionRange(left.at, left.at); if (left.text !== value) writeText(); area.focus({ preventScroll:true }); showPanel(); return; }
+    if (a !== b && value.slice(a - mark.length, a) === mark && value.slice(b, b + mark.length) === mark) { area.setRangeText(value.slice(a, b), a - mark.length, b + mark.length, 'select'); } else { const inside = value.slice(a, b) || 'text'; area.setRangeText(mark + inside + mark, a, b, 'end'); area.setSelectionRange(a + mark.length, a + mark.length + inside.length); }
+    writeText(); area.focus({ preventScroll:true }); showPanel();
+  }
   function put(text, choose = null) { if (!active) return false; const { area } = active, a = area.selectionStart; active.caret = caret(); area.setRangeText(text, a, area.selectionEnd, 'end'); if (choose) { const at = a + text.indexOf(choose); area.setSelectionRange(at, at + choose.length); } writeText(); area.focus({ preventScroll:true }); return true; }
   function heading(depth) { if (!inText() || active.unit.item) return; const { area } = active, text = area.value.replace(/^ {0,3}(#{1,6}\s+|>\s?)/, ''); active.caret = caret(); area.value = (depth ? '#'.repeat(depth) + ' ' : '') + text.replace(/\n/g, depth ? ' ' : '\n'); area.setSelectionRange(area.value.length, area.value.length); writeText(); active.kind = depth ? 'heading' : 'text'; dress(); area.focus({ preventScroll:true }); showPanel(); }
   function quote() { if (!inText() || active.unit.item) return; const { area } = active, quoted = /^>/.test(area.value); active.caret = caret(); area.value = area.value.split('\n').map(line => quoted ? line.replace(/^>\s?/, '') : '> ' + line).join('\n'); writeText(); active.kind = quoted ? 'text' : 'quote'; dress(); area.focus({ preventScroll:true }); showPanel(); }

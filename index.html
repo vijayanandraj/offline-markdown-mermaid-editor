@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SciePad</title>
-  <meta name="description" content="SciePad is a free, private editor for scientific and technical writing: formulas, chemistry, tables, diagrams, and exam papers, with PDF and Word export.">
+  <meta name="description" content="SciePad is a free, private editor for scientific and technical writing: formulas, physics, chemistry, tables, diagrams, and exam papers, with PDF and Word export.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
   <script src="./vendor/marked.umd.js"></script>
   <script src="./vendor/purify.min.js"></script>
@@ -12,6 +12,7 @@
   <script src="./vendor/docx.iife.js"></script>
   <script src="./vendor/katex/katex.min.js"></script>
   <script src="./vendor/katex/mhchem.min.js"></script>
+  <script src="./assets/physics.js"></script>
   <script src="./assets/icons.js"></script>
   <script src="./assets/templates.js"></script>
   <script src="./assets/history.js"></script>
@@ -75,7 +76,7 @@
     </div>
   </header>
   <div id="sharedBanner" class="shared-banner" hidden><span>Shared document (read-only): <strong id="sharedTitle"></strong></span><button id="editCopyButton" type="button" data-icon="pencil" title="Save this document to your browser and edit it">Edit a copy</button></div>
-  <div id="movedBanner" class="shared-banner" role="status" hidden><span id="movedText">SciePad has a new address: <strong>sciepad.vercel.app</strong>. Documents you saved here can be copied there.</span><button id="moveButton" type="button" data-icon="documents">Copy my documents there</button><button id="movedDismiss" type="button">Not now</button></div>
+  <div id="movedBanner" class="shared-banner" role="status" hidden><span id="movedText">SciePad has a new address: <strong>sciepad.com</strong>. Documents you saved here can be copied there.</span><button id="moveButton" type="button" data-icon="documents">Copy my documents there</button><button id="movedDismiss" type="button">Not now</button></div>
   <main class="workspace">
     <section class="pane source-pane" aria-label="Source">
       <div class="pane-header"><span title="Plain text with Markdown and LaTeX">Source</span><span id="editorStatus">0 words · 0 characters</span></div>
@@ -84,9 +85,10 @@
         <button type="button" data-action="bold" data-icon="bold" data-icon-size="17" title="Bold (Ctrl+B)" aria-label="Bold (Ctrl+B)"></button><button type="button" data-action="italic" data-icon="italic" data-icon-size="17" title="Italic (Ctrl+I)" aria-label="Italic (Ctrl+I)"></button><button type="button" data-action="strike" data-icon="strike" data-icon-size="17" title="Strikethrough" aria-label="Strikethrough"></button><button type="button" data-action="inlineCode" data-icon="code" data-icon-size="17" title="Inline code" aria-label="Inline code"></button><span class="separator"></span>
         <button type="button" data-action="quote" data-icon="quote" data-icon-size="17" title="Block quote" aria-label="Block quote"></button><button type="button" data-action="bullets" data-icon="bullets" data-icon-size="17" title="Bullet list" aria-label="Bullet list"></button><button type="button" data-action="numbered" data-icon="numbered" data-icon-size="17" title="Numbered list" aria-label="Numbered list"></button><button type="button" data-action="link" data-icon="link" data-icon-size="17" title="Insert link" aria-label="Insert link"></button><span class="separator"></span>
         <button type="button" data-action="imageFile" data-icon="image" data-icon-size="17" title="Embed local image" aria-label="Embed local image"></button><button type="button" data-action="imagePath" data-icon="image-link" data-icon-size="17" title="Image URL or relative path" aria-label="Image URL or relative path"></button><button type="button" data-action="codeBlock" data-icon="code-block" data-icon-size="17" title="Code block" aria-label="Code block"></button><button type="button" data-action="table" data-icon="table" data-icon-size="17" title="Table editor" aria-label="Table editor"></button><button type="button" data-action="hr" data-icon="rule" data-icon-size="17" title="Horizontal rule" aria-label="Horizontal rule"></button><span class="separator"></span>
-        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, chemistry, and exam papers" aria-label="Maths, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, chemistry, and exam papers" hidden>
+        <div class="picker"><button id="mathButton" type="button" data-action="math" data-icon="math" data-icon-size="17" title="Maths, physics, chemistry, and exam papers" aria-label="Maths, physics, chemistry, and exam papers" aria-expanded="false" aria-controls="mathMenu">Maths</button><div id="mathMenu" class="menu" role="group" aria-label="Maths, physics, chemistry, and exam papers" hidden>
           <button id="editFormulaButton" type="button" data-icon="wand" hidden>Edit formula at cursor</button>
           <button type="button" data-math="formula" data-icon="math" title="Formula editor (Ctrl+M)">Formula editor…</button>
+          <button type="button" data-math="physics" data-icon="atom" title="Equations, units, and constants">Physics editor…</button>
           <button type="button" data-math="draw" data-icon="molecule" title="Draw a molecule by drag and drop">Draw structure…</button>
           <button type="button" data-math="chemistry" data-icon="flask" title="Equations and structures (Ctrl+Shift+M)">Chemistry editor…</button>
           <p>For exam papers</p>
@@ -129,6 +131,7 @@
       <button type="button" data-document-template="paper" data-icon="documents" data-icon-size="19">Research paper</button>
       <button type="button" data-document-template="lab" data-icon="flask" data-icon-size="19">Lab report</button>
       <button type="button" data-document-template="exam" data-icon="exam" data-icon-size="19">Maths exam paper</button>
+      <button type="button" data-document-template="physics" data-icon="atom" data-icon-size="19">Physics exam paper</button>
       <button type="button" data-document-template="chemistry" data-icon="molecule" data-icon-size="19">Chemistry exam paper</button>
       <button type="button" data-document-template="lld" data-icon="blueprint" data-icon-size="19">Low-level design</button>
       <button type="button" data-document-template="skill" data-icon="skill" data-icon-size="19">Agent skill (SKILL.md)</button>
@@ -152,10 +155,10 @@
     // Share links carry the compressed document in the URL fragment, which browsers never send to the server.
     const SHARE_PREFIX = '#view=';
     const LONG_LINK_LENGTH = 8000;
-    const HOME = 'https://sciepad.vercel.app'; // share links made in the Windows app open here
-    // The first address. It keeps working, because older share links use it and browsers store documents separately for each address.
-    const FORMER_HOME = 'https://offline-markdown-mermaid-editor.vercel.app';
-    const MOVED_KEY = 'sciepad-moved-notice-v1';
+    const HOME = 'https://sciepad.com'; // share links made in the Windows app open here
+    // Earlier addresses, first to last. They keep working, because older share links use them and browsers store documents separately for each address.
+    const FORMER_HOMES = ['https://offline-markdown-mermaid-editor.vercel.app', 'https://sciepad.vercel.app'];
+    const MOVED_KEY = 'sciepad-moved-notice-v2';
     const desktop = window.Desktop;
     const { WELCOME:DEFAULT_MARKDOWN, DOCUMENTS:DOCUMENT_TEMPLATES, DIAGRAMS:MERMAID_TEMPLATES } = window.Templates;
     const editor = document.getElementById('editor');
@@ -342,7 +345,7 @@
         splice(MathText.write(tex, display, { indent:formula.indent, previous:formula }), formula.start, formula.end); editor.focus(); setSaveStatus('Formula updated');
       } });
     }
-    /* kind is 'maths', 'chemistry' or 'draw'; a formula at the cursor opens for editing instead. */
+    /* kind is 'maths', 'physics', 'chemistry' or 'draw'; a formula at the cursor opens for editing instead. */
     function newFormula(kind) {
       const here = formulaAtCursor(); if (here) { editFormula(here); return; } const start = editor.selectionStart, end = editor.selectionEnd;
       openFormula({ tex:kind === 'draw' ? '' : editor.value.slice(start, end).trim(), display:kind === 'draw', isNew:true, kind:kind === 'draw' ? 'chemistry' : kind, draw:kind === 'draw', onApply:({ tex, display }) => {
@@ -420,7 +423,7 @@
       if (!desktop && location.protocol === 'file:') { setSaveStatus('Share links need the hosted editor — open it from its web address'); return; }
       if (!window.CompressionStream) { setSaveStatus('This browser cannot create share links'); return; }
       try {
-        const link = (desktop || location.origin === FORMER_HOME ? HOME + '/' : location.origin + location.pathname) + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
+        const link = (desktop || FORMER_HOMES.includes(location.origin) ? HOME + '/app/' : location.origin + location.pathname) + SHARE_PREFIX + await encodeShare(docName.value.trim() || 'Untitled', editor.value);
         await copyText(link);
         const size = `${Math.ceil(link.length / 1024)} KB`;
         setSaveStatus(link.length > LONG_LINK_LENGTH ? `Share link copied (${size}) — long links may be cut off by chat or email apps` : `Read-only share link copied (${size})`);
@@ -536,7 +539,7 @@
     /* ---- Moving to the new address ---- */
     /* At the old address: opens the new one and hands it a copy of every document. Nothing is removed here. */
     function copyToNewAddress() {
-      const target = window.open(HOME + '/#receive', '_blank'), text = document.getElementById('movedText'); if (!target) { text.textContent = 'Your browser blocked the new tab. Allow pop-ups for this page, then try again.'; return; }
+      const target = window.open(HOME + '/app/#receive', '_blank'), text = document.getElementById('movedText'); if (!target) { text.textContent = 'Your browser blocked the new tab. Allow pop-ups for this page, then try again.'; return; }
       text.textContent = 'Copying your documents…';
       window.addEventListener('message', event => {
         if (event.origin !== HOME || event.source !== target) return;
@@ -544,11 +547,11 @@
         if (event.data?.type === 'sciepad:received') { const { copied, failed } = event.data; text.textContent = failed ? `Copied ${copied} documents, but ${failed} did not fit. They are all still here.` : `All your documents are now at ${new URL(HOME).host}. This copy is still here too.`; document.getElementById('moveButton').hidden = true; document.getElementById('movedDismiss').textContent = 'Close'; }
       });
     }
-    /* At the new address: accepts documents only from the old one, in the tab it opened. */
+    /* At the new address: accepts documents only from an earlier one, in the tab it opened. */
     function receiveDocuments() {
       history.replaceState(null, '', location.pathname); if (!window.opener) return; const sender = window.opener;
       window.addEventListener('message', event => {
-        if (event.origin !== FORMER_HOME || event.source !== sender || event.data?.type !== 'sciepad:documents' || !Array.isArray(event.data.documents)) return; let copied = 0, failed = 0, latest = null;
+        if (!FORMER_HOMES.includes(event.origin) || event.source !== sender || event.data?.type !== 'sciepad:documents' || !Array.isArray(event.data.documents)) return; let copied = 0, failed = 0, latest = null;
         for (const doc of event.data.documents) {
           if (typeof doc?.id !== 'string' || !/^[a-z0-9]+$/i.test(doc.id) || typeof doc.content !== 'string') { failed++; continue; }
           const name = String(doc.name || 'Untitled').slice(0, 120), updatedAt = Number(doc.updatedAt) || Date.now(), known = library.find(entry => entry.id === doc.id);
@@ -558,9 +561,9 @@
             if (!known) { localStorage.setItem(DOC_PREFIX + entry.id, doc.content); library.push(entry); writeLibrary(); } copied++; if (!latest || updatedAt > latest.updatedAt) latest = entry;
           } catch (_) { library = readLibrary(); failed++; }
         }
-        if (latest) openDocument(latest.id); setSaveStatus(`${copied} document${copied === 1 ? '' : 's'} copied from the old address`); sender.postMessage({ type:'sciepad:received', copied, failed }, FORMER_HOME);
+        if (latest) openDocument(latest.id); setSaveStatus(`${copied} document${copied === 1 ? '' : 's'} copied from the old address`); sender.postMessage({ type:'sciepad:received', copied, failed }, event.origin);
       });
-      sender.postMessage({ type:'sciepad:ready' }, FORMER_HOME);
+      for (const origin of FORMER_HOMES) sender.postMessage({ type:'sciepad:ready' }, origin); // reaches only the one that opened this tab
     }
     function dismissMoved() { document.getElementById('movedBanner').hidden = true; try { localStorage.setItem(MOVED_KEY, 'seen'); } catch (_) {} }
     function renderLibrary() {
@@ -656,7 +659,7 @@
       if (mermaidTemplate) { insertMermaidTemplate(mermaidTemplate); closeMenus(); return; }
       if (mermaidDesign) { closeMenus(); designDiagram(mermaidDesign); return; }
       const { action, math } = event.target.closest('button')?.dataset || {};
-      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (math === 'chemistry' || math === 'draw') newFormula(math); else insertExamPiece(math); return; }
+      if (math) { closeMenus(); if (math === 'formula') newFormula('maths'); else if (['physics', 'chemistry', 'draw'].includes(math)) newFormula(math); else insertExamPiece(math); return; }
       if (!action) return;
       if (action === 'math') { toggleMenu(mathButton, mathMenu); return; }
       if (action === 'mermaid') { toggleMenu(mermaidButton, mermaidMenu); return; }
@@ -740,7 +743,7 @@
       openLink:link => { if (link.getAttribute('href').startsWith('#')) return; if (desktop) { if (/^(https?|mailto):/i.test(link.getAttribute('href'))) desktop.openExternal(link.href).catch(() => setSaveStatus('Could not open that link')); } else window.open(link.href, '_blank', 'noopener'); }
     });
     if (location.hash.startsWith(SHARE_PREFIX)) openSharedView(location.hash.slice(SHARE_PREFIX.length));
-    else { let wanted = 'page'; try { wanted = localStorage.getItem(VIEW_KEY) || 'page'; } catch (_) {} setView(['page', 'split', 'source'].includes(wanted) ? wanted : 'page', { remember:false }); restoreState(); renderMarkdown(); updateUndo(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); if (location.hash === '#receive' && location.origin === HOME) receiveDocuments(); if (location.origin === FORMER_HOME) { let seen = null; try { seen = localStorage.getItem(MOVED_KEY); } catch (_) {} document.getElementById('movedBanner').hidden = !!seen; } }
+    else { let wanted = 'page'; try { wanted = localStorage.getItem(VIEW_KEY) || 'page'; } catch (_) {} setView(['page', 'split', 'source'].includes(wanted) ? wanted : 'page', { remember:false }); restoreState(); renderMarkdown(); updateUndo(); relinkFile(currentEntry()); if (desktop) openWaitingFiles(); if (location.hash === '#receive' && location.origin === HOME) receiveDocuments(); if (FORMER_HOMES.includes(location.origin)) { let seen = null; try { seen = localStorage.getItem(MOVED_KEY); } catch (_) {} document.getElementById('movedBanner').hidden = !!seen; } }
   })();
   </script>
 </body>

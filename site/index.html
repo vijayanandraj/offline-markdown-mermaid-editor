@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SciePad: write science on the finished page</title>
+  <script>
+    // The editor used to be at the top of the site. Older share links still arrive here.
+    if (/^#(view=|receive$)/.test(location.hash)) location.replace('app/' + location.hash);
+  </script>
+  <meta name="description" content="A free, private editor for formulas, molecules, tables, diagrams, and exam papers. Use it in your browser, or as a Windows app that works offline.">
+  <link rel="canonical" href="https://sciepad.com/">
+  <link rel="icon" href="app/assets/favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://sciepad.com/">
+  <meta property="og:title" content="SciePad: write science on the finished page">
+  <meta property="og:description" content="A free, private editor for formulas, molecules, tables, diagrams, and exam papers.">
+  <meta property="og:image" content="https://sciepad.com/media/social.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preload" href="app/vendor/katex/fonts/KaTeX_Main-Bold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the page</a>
+  <header>
+    <a class="brand" href="./"><img src="app/assets/favicon.svg" width="36" height="36" alt="">SciePad</a>
+    <nav aria-label="Main"><a href="#videos">Videos</a><a href="#uses">Uses</a><a href="#get">Online or offline</a><a href="https://github.com/vijayanandraj/sciepad">GitHub</a></nav>
+    <a class="button small" href="app/" data-open>Open SciePad</a>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <svg class="molecule" viewBox="0 0 640 620" aria-hidden="true"><path d="M250 210l130 75v150l-130 75-130-75V285zM250 236l107 62M357 422l-107 62M143 422V298M250 210V60M250 60L120-15M262 52L392-23M242 74L372-1M380 285l108-62M532 223l108 62M632 285v150M650 285v150M640 285l130-75"/><text x="510" y="226">O</text><text x="82" y="-14">HO</text><text x="412" y="-14">O</text><text x="640" y="496">O</text></svg>
+      <div class="pitch">
+        <h1>Write science on the finished page</h1>
+        <p>Formulas, molecules, tables, diagrams, and exam papers in one free editor. You don’t need LaTeX or an account, and your documents stay on your device.</p>
+        <div class="actions"><a class="button main" href="app/" data-open>Open in your browser</a><a class="button" href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></div>
+        <p class="note">Free and open source. The Windows app works with no internet at all.</p>
+      </div>
+      <figure>
+        <video id="tour" controls playsinline preload="none" width="1920" height="1080" poster="media/start.jpg" src="media/start.mp4" aria-label="Video: writing a page in SciePad, with captions on screen"></video>
+        <figcaption>Your first page, in <span data-length="start">under a minute</span>. The videos have captions and no sound.</figcaption>
+      </figure>
+    </section>
+
+    <section id="videos" class="videos">
+      <h2>See how each part works</h2>
+      <p class="lead">Six short videos, all recorded in SciePad itself. Pick a step to jump straight to it.</p>
+      <div class="theatre">
+        <div class="screen">
+          <video id="player" controls playsinline preload="none" width="1920" height="1080" poster="media/formulas.jpg" src="media/formulas.mp4" aria-label="Video: Formulas"></video>
+          <div class="now"><h3 id="nowTitle">Formulas</h3><ol id="steps"></ol></div>
+        </div>
+        <ul id="playlist" class="playlist">
+          <li><a href="media/formulas.mp4" data-video="formulas" aria-current="true"><img src="media/formulas.jpg" width="320" height="180" alt="" loading="lazy"><b>Formulas</b><span>Maths, physics, and chemistry from buttons</span></a></li>
+          <li><a href="media/molecules.mp4" data-video="molecules"><img src="media/molecules.jpg" width="320" height="180" alt="" loading="lazy"><b>Molecules</b><span>Draw benzoic acid from a ring</span></a></li>
+          <li><a href="media/tables.mp4" data-video="tables"><img src="media/tables.jpg" width="320" height="180" alt="" loading="lazy"><b>Tables</b><span>Paste from Excel, sort, and line up</span></a></li>
+          <li><a href="media/diagrams.mp4" data-video="diagrams"><img src="media/diagrams.jpg" width="320" height="180" alt="" loading="lazy"><b>Diagrams</b><span>Drag shapes into a flowchart</span></a></li>
+          <li><a href="media/exams.mp4" data-video="exams"><img src="media/exams.jpg" width="320" height="180" alt="" loading="lazy"><b>Exam papers</b><span>Marks, totals, and working space</span></a></li>
+          <li><a href="media/share.mp4" data-video="share"><img src="media/share.jpg" width="320" height="180" alt="" loading="lazy"><b>Save and share</b><span>Word, PDF, links, and files</span></a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="uses" class="uses">
+      <div class="sheet"><img src="media/exam-paper.png" width="2040" height="1290" loading="lazy" alt="A maths exam paper in SciePad, with numbered questions, marks on the right, and hatched working space"></div>
+      <div>
+        <h2>Start from a page that is nearly done</h2>
+        <dl>
+          <div><dt>Exam papers</dt><dd>Maths, physics, and chemistry papers. Marks line up on the right and add up beside the page, and parts are numbered (a), (b), (c).</dd></div>
+          <div><dt>Lab reports</dt><dd>Results tables, reaction equations, and structures next to the method that made them.</dd></div>
+          <div><dt>Research papers</dt><dd>Export to Word, where the equations can still be edited, or save as a PDF.</dd></div>
+          <div><dt>Technical designs</dt><dd>Flowcharts, sequences, classes, states, and data models, drawn by dragging.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="get" class="get">
+      <h2>Online or offline, it’s the same editor</h2>
+      <div class="pair">
+        <article>
+          <h3>In your browser</h3>
+          <p>Nothing to install, on any computer. It needs the internet to open. After that, you can go on writing without it.</p>
+          <ul><li>Documents are kept in this browser, which has room for about 5 MB</li><li>Save any of them as an ordinary Markdown file</li><li>Send a read-only link with the document inside it</li></ul>
+          <a class="button main" href="app/" data-open>Open in your browser</a>
+        </article>
+        <article>
+          <h3>On Windows</h3>
+          <p>A small app for 64-bit Windows that never needs the internet. It opens Markdown files straight from their folder.</p>
+          <ul><li>Documents are kept in the app’s own folder, separate from your browser’s</li><li>Installs for you only, without an administrator</li><li>Windows may warn you first, because the app is not signed. Each release lists a checksum</li></ul>
+          <a class="button" href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a>
+        </article>
+      </div>
+    </section>
+
+    <section class="questions">
+      <h2>Good to know</h2>
+      <div>
+        <details><summary>Is it really free?</summary><p>Yes. SciePad is open source under the MIT license, with no paid version and no account.</p></details>
+        <details><summary>Who can see what I write?</summary><p>Only you. Documents stay on your device and are never uploaded. If you copy a share link, the document is inside the link, so anyone who has the link can read it.</p></details>
+        <details><summary>Does SciePad track me?</summary><p>sciepad.com counts visits with <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>. It records things like which page was opened, which site the visitor came from, and how fast the page loaded. It uses no cookies, and nothing you write is sent, including what is inside a share link. The Windows app has no analytics.</p></details>
+        <details><summary>Do I need to know LaTeX or Markdown?</summary><p>No. Buttons and drawing tools cover everything in the videos. If you do know them, you can type LaTeX, mhchem, chemfig, Mermaid, and Markdown, and see the source beside the page.</p></details>
+        <details><summary>Does it work on a Mac, Linux, or a tablet?</summary><p>Use the browser version there. The app is for Windows only.</p></details>
+        <details><summary>I used SciePad before. Where are my documents?</summary><p>Browsers keep documents separately for each web address. If you used sciepad.vercel.app, <a href="https://sciepad.vercel.app/app/">open the editor there</a> and choose “Copy my documents there”. Nothing is removed from the old address.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><b>SciePad</b> is free to use. If it helps you, <a href="https://github.com/vijayanandraj/sciepad">star it on GitHub</a> so others can find it.</p>
+    <nav aria-label="More"><a href="app/">Open the editor</a><a href="https://github.com/vijayanandraj/sciepad/releases">All downloads</a><a href="https://github.com/vijayanandraj/sciepad/issues">Report a problem</a><a href="https://github.com/vijayanandraj/sciepad/blob/main/LICENSE">MIT license</a></nav>
+  </footer>
+  <script src="site.js"></script>
+</body>
+</html>

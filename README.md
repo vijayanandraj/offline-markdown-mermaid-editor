@@ -1,7 +1,7 @@
 <p align="center"><img src="src-tauri/icons/128x128.png" width="88" alt=""></p>
 <h1 align="center">SciePad</h1>
 <p align="center">A free, private editor for scientific and technical writing.</p>
-<p align="center"><b><a href="https://sciepad.vercel.app">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
+<p align="center"><b><a href="https://sciepad.com">See how it works</a></b> &nbsp;·&nbsp; <b><a href="https://sciepad.com/app/">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
 
 ![SciePad showing a finished page with a formula, the structure of aspirin and a table, and a panel of things to insert beside it](docs/images/editor.png)
 
@@ -11,16 +11,17 @@ SciePad is for papers, lab reports, exam papers, and technical documents: anythi
 | --- | --- |
 | **Formulas** | Buttons for maths, and parts you click and fill in, or LaTeX if you know it |
 | **Molecules** | A drag-and-drop structure editor that works out the formula and mass |
+| **Physics** | Buttons for equations, units, and constants, with shorthand for vectors, derivatives, and quantum notation |
 | **Reactions and units** | A chemistry palette, or mhchem commands |
 | **Tables** | A small spreadsheet that takes a paste from Excel or Google Sheets |
 | **Diagrams** | A drag-and-drop studio for flowcharts, sequences, states, classes, and data models |
 | **Exam papers** | Marks with a running total, working space, page breaks, and (a), (i) numbering |
 
-Export to **PDF**, or to **Word** with equations that can still be edited there. Everything works offline. There are no accounts, and nothing is uploaded.
+Export to **PDF**, or to **Word** with equations that can still be edited there. Everything works offline. There are no accounts, and your documents are never uploaded.
 
-**Start from a template:** research paper, lab report, maths exam, chemistry exam, low-level design, and instructions for AI coding assistants.
+**Start from a template:** research paper, lab report, maths exam, physics exam, chemistry exam, low-level design, and instructions for AI coding assistants.
 
-> SciePad was called "Offline Markdown Editor" until version 1.2, at offline-markdown-mermaid-editor.vercel.app. That address still works. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
+> SciePad used to be at [sciepad.vercel.app](https://sciepad.vercel.app/app/), and before that at [offline-markdown-mermaid-editor.vercel.app](https://offline-markdown-mermaid-editor.vercel.app/app/), when it was called "Offline Markdown Editor". Those addresses still work. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
 
 ## Writing on the page
 
@@ -69,6 +70,23 @@ Drawings are saved as [chemfig](https://ctan.org/pkg/chemfig) code, a syntax use
 | `\schemestart \chemfig{A} \arrow{->[heat]} \chemfig{B} \schemestop` | A reaction scheme |
 
 Structures are drawn by a renderer written for SciePad. It covers atoms, all nine bond types, angles, branches, rings and fused rings, hooks, charges and lone pairs, `\definesubmol`, `\chemname`, and one-line schemes. Electron-pushing arrows (`\chemmove`), vertical or branching schemes, and polymer brackets are not supported. Anything it cannot draw is shown in red with the reason, rather than drawn wrongly.
+
+## Physics
+
+**Physics** under Insert has equations for mechanics, electricity, waves and light, heat, and modern physics, along with units and constants. Click a unit while a value is chosen to add it to that value.
+
+| Type this | To get this |
+| --- | --- |
+| `$\pu{9.8 m s-2}$`, `$\pu{3.0E8 m s-1}$` | A value with its unit; `E8` becomes × 10⁸ |
+| `$\dv{x}{t}$`, `$\dv[2]{x}{t}$` | A derivative, and a second derivative |
+| `$\pdv{f}{x}$`, `$\pdv{f}{x}{y}$` | Partial derivatives |
+| `$\vb{F}$`, `$\va{F}$`, `$\vu{n}$` | A vector in bold, with an arrow, or a unit vector |
+| `$\grad$`, `$\divergence$`, `$\curl$`, `$\laplacian$` | ∇, ∇·, ∇×, ∇² |
+| `$\abs{x}$`, `$\norm{v}$`, `$\order{x^2}$`, `$\dd$` | Size, length, order, and an upright d |
+| `$\bra{a}$`, `$\ket{b}$`, `$\braket{a \| b}$` | Quantum states |
+| `$\ev{A}$`, `$\mel{a}{H}{b}$`, `$\comm{x}{p}$`, `$\acomm{x}{p}$` | Expectation values, matrix elements, and commutators |
+
+The names follow the LaTeX [physics](https://ctan.org/pkg/physics) package. Circuits, force diagrams, and ray diagrams cannot be drawn yet; add those as pictures.
 
 ## Maths and exam papers
 
@@ -147,7 +165,9 @@ It is not code-signed, so Windows SmartScreen may warn the first time it runs; t
 
 ## Privacy
 
-Documents are stored on your device: in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images), or in the Windows app's own folder. There is no account system, analytics, or upload. A share link contains the document, so anyone who has the link can read it.
+Documents are stored on your device: in the browser's local storage (typically about 5 MB per site, shared by all documents and embedded images), or in the Windows app's own folder. There is no account system, and documents are never uploaded. A share link contains the document, so anyone who has the link can read it.
+
+sciepad.com counts visits with [Cloudflare Web Analytics](https://www.cloudflare.com/web-analytics/), which records things like which page was opened, which site the visitor came from, and how fast the page loaded. It uses no cookies, and nothing you write is sent, including what is inside a share link. The Windows app has no analytics.
 
 ## For developers
 
@@ -171,6 +191,7 @@ Then open `index.html`. There is no framework or bundler: the page is `index.htm
 | `assets/templates.js` | The welcome page, document templates, and starter diagrams |
 | `assets/docx-export.js` | Word export |
 | `src-tauri/` | The Windows app |
+| `site/` | The landing page and its videos |
 
 ```bash
 npm test                                             # all of the above, except the screens
@@ -179,7 +200,7 @@ npm run app:dev                                      # run the Windows app from 
 npm run app:build                                    # build its installer, in src-tauri/target/release/bundle/nsis/
 ```
 
-The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Vercel publishes the website by running `npm run build`.
+The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Cloudflare Pages publishes sciepad.com by running `npm run build:site`, which puts the landing page from `site/` at the top of `public/` and the editor under `public/app/`. The landing page passes older share links on to the editor. Vercel publishes the same site at the earlier addresses, so that people can copy their documents from there.
 
 The app identifier and the browser storage names still say "offline-markdown-editor". That is deliberate: changing them would leave people's existing documents behind.
 
