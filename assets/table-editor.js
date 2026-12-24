@@ -1,4 +1,5 @@
-/* Table editor: a small spreadsheet over a Markdown table. Cells show their formatting until they are edited. */
+/* Table editor: a small spreadsheet over a Markdown table. Cells show their formatting until they are edited.
+   open() shows it in a window. mount() puts the cells on the page and the tools in the tray, and writes every change at once. */
 (function (root) {
   'use strict';
   const Tables = root.MarkdownTables, FORMAT_LIMIT = 1500; // beyond this many cells, show plain text to stay quick
@@ -16,7 +17,7 @@
     const dialog = make('dialog', 'table-dialog'); dialog.setAttribute('aria-labelledby', 'tableTitle');
     const head = make('header'), title = make('h2', '', 'Table editor'); title.id = 'tableTitle'; const shut = button('close', 'Close', () => close()); head.append(title, shut);
     const bar = make('div', 'table-bar'), group = (...items) => { const el = make('div', 'table-group'); el.append(...items); bar.append(el); return items; };
-    ui = { dialog };
+    ui = { dialog, bar, head };
     [ui.undo, ui.redo] = group(button('undo', 'Undo (Ctrl+Z)', () => travel(-1)), button('redo', 'Redo (Ctrl+Y)', () => travel(1)));
     group(button('row-above', 'Insert row above', () => addRow(S.row)), button('row-below', 'Insert row below (Ctrl+Enter)', () => addRow(S.row + 1)), button('row-delete', 'Delete row', () => removeRow(S.row)));
     group(button('column-left', 'Insert column to the left', () => addColumn(S.column)), button('column-right', 'Insert column to the right', () => addColumn(S.column + 1)), button('column-delete', 'Delete column', () => removeColumn(S.column)));
@@ -27,11 +28,11 @@
     ui.moreRows = button('plus', 'Add a row at the bottom', () => addRow(S.table.rows.length)); ui.moreRows.className = 'table-more rows'; ui.moreColumns = button('plus', 'Add a column on the right', () => addColumn(S.table.align.length)); ui.moreColumns.className = 'table-more columns';
     const frame = make('div', 'table-frame'); frame.append(ui.grid, ui.moreColumns, ui.moreRows, ui.marker); ui.scroll.append(frame);
     const foot = make('footer'), label = make('label', 'table-check'); ui.header = make('input'); ui.header.type = 'checkbox'; label.append(ui.header, 'First row is a heading');
-    ui.note = make('span', 'table-note'); ui.apply = make('button', 'primary'); ui.apply.type = 'button'; const cancel = make('button', '', 'Cancel'); cancel.type = 'button'; foot.append(label, ui.note, cancel, ui.apply);
+    ui.note = make('span', 'table-note'); ui.apply = make('button', 'primary'); ui.apply.type = 'button'; const cancel = make('button', '', 'Cancel'); cancel.type = 'button'; foot.append(label, ui.note, cancel, ui.apply); Object.assign(ui, { foot, label });
     dialog.append(head, bar, ui.scroll, foot); document.body.append(dialog);
     ui.header.addEventListener('change', () => change(() => { S.table.header = ui.header.checked; })); cancel.addEventListener('click', () => close()); ui.apply.addEventListener('click', apply);
     ui.grid.addEventListener('focusin', event => { if (event.target.matches('textarea')) enter(event.target); }); ui.grid.addEventListener('focusout', event => { if (event.target.matches('textarea')) leave(event.target); });
-    ui.grid.addEventListener('input', event => { if (event.target.matches('textarea')) size(event.target); }); ui.grid.addEventListener('paste', paste); ui.grid.addEventListener('keydown', cellKey);
+    ui.grid.addEventListener('input', event => { if (event.target.matches('textarea')) { size(event.target); if (S.live) { S.table.rows[S.row][S.column] = event.target.value; tell(); } } }); ui.grid.addEventListener('paste', paste); ui.grid.addEventListener('keydown', cellKey);
     ui.grid.addEventListener('pointerdown', dragStart);
     dialog.addEventListener('keydown', event => { const mod = event.ctrlKey || event.metaKey; if (mod && ['s', 'o', 'p'].includes(event.key.toLowerCase())) event.preventDefault(); });
     dialog.addEventListener('cancel', event => { event.preventDefault(); if (S.drag) dragEnd(true); else close(); });
@@ -64,11 +65,12 @@
 
   /* ---------- Changes and history ---------- */
   const snapshot = () => JSON.stringify(S.table);
-  function record() { const now = snapshot(); if (now === S.history[S.at]) return; S.history.splice(S.at + 1); S.history.push(now); S.at++; }
+  function record() { const now = snapshot(); if (now === S.history[S.at]) return; S.history.splice(S.at + 1); S.history.push(now); S.at++; tell(); }
+  function tell() { if (S.live) S.onChange(Tables.serialize(S.table)); }
   function keep(input) { const { row, column } = input.dataset; if (!S.table.rows[row]) return; S.table.rows[row][column] = input.value; record(); tools(); }
   function flush() { const input = document.activeElement; if (input?.matches?.('.table-grid textarea')) keep(input); }
   function change(edit) { flush(); edit(); record(); draw(); }
-  function travel(step) { flush(); if (!S.history[S.at + step]) return; S.at += step; S.table = JSON.parse(S.history[S.at]); draw(); }
+  function travel(step) { flush(); if (!S.history[S.at + step]) return; S.at += step; S.table = JSON.parse(S.history[S.at]); tell(); draw(); }
   function addRow(index) { change(() => { S.table.rows.splice(index, 0, Array(S.table.align.length).fill('')); S.row = index; }); }
   function addColumn(index) { change(() => { for (const row of S.table.rows) row.splice(index, 0, ''); S.table.align.splice(index, 0, ''); S.column = index; }); }
   function removeRow(index) { change(() => { if (S.table.rows.length > 1) S.table.rows.splice(index, 1); else S.table.rows[0].fill(''); }); }
@@ -131,6 +133,13 @@
     const d = S.drag; S.drag = null; if (!d) return; d.grip.onpointermove = d.grip.onpointerup = d.grip.onpointercancel = null; ui.marker.hidden = true; ui.grid.classList.remove('dragging'); if (!cancelled && d.moved) move(d.kind, d.from, d.to);
   }
 
+  /* ---------- On the page ---------- */
+  function mount({ source, table = Tables.parse(source), stage, tray, cell = null, onChange }) {
+    if (!ui) build(); S = { table, onChange, row:cell ? Math.min(cell[0], table.rows.length - 1) : 0, column:cell ? Math.min(cell[1], table.align.length - 1) : 0, history:[JSON.stringify(table)], at:0, drag:null, live:true };
+    stage.classList.add('table-stage'); tray.classList.add('table-tray'); stage.append(ui.scroll); tray.append(ui.bar, ui.label, ui.note); draw();
+  }
+  function unmount() { if (!S?.live) return; flush(); S = null; ui.head.after(ui.bar, ui.scroll); ui.foot.prepend(ui.label, ui.note); ui.grid.replaceChildren(); }
+
   /* ---------- Opening and closing ---------- */
   /* onApply receives the finished Markdown table. Leave out source to start a new one. */
   function open({ source, onApply }) {
@@ -142,5 +151,5 @@
   }
   function finish() { const { onApply } = S; S = null; ui.dialog.close(); ui.grid.replaceChildren(); return onApply; }
   function apply() { flush(); const text = Tables.serialize(S.table), unchanged = !S.isNew && snapshot() === S.history[0], onApply = finish(); if (!unchanged) onApply(text); }
-  root.TableEditor = Object.freeze({ open, configure:options => { renderCell = options.renderCell; }, get isOpen() { return !!S; } });
+  root.TableEditor = Object.freeze({ open, mount, unmount, configure:options => { renderCell = options.renderCell; }, get isOpen() { return !!S && !S.live; } });
 })(globalThis);

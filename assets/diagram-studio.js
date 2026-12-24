@@ -1,6 +1,7 @@
 /* Diagram studio: drag-and-drop editing on top of the diagram Mermaid actually renders.
    Every gesture edits the model from diagram-models.js, which writes Mermaid source, which is rendered again.
-   Mermaid always owns the layout, so the canvas shows exactly what the document will show. */
+   Mermaid always owns the layout, so the canvas shows exactly what the document will show.
+   open() fills the window. mount() puts the canvas on the page and the shapes in the tray, and writes every change at once. */
 (function (root) {
   'use strict';
   const { parse } = root.DiagramModels;
@@ -64,11 +65,11 @@
     el.undo = iconButton('undo', 'Undo (Ctrl+Z)', () => travel(-1)); el.redo = iconButton('redo', 'Redo (Ctrl+Y)', () => travel(1));
     el.zoom = h('span', { class:'studio-zoom' });
     el.apply = labelledButton('check', '', apply, { class:'primary' });
-    const bar = h('header', { class:'studio-bar' }, h('h2', { class:'studio-title', id:'studioTitle' }, el.titleIcon, el.title),
-      h('div', { class:'studio-cluster' }, el.undo, el.redo), el.directions,
+    el.heading = h('h2', { class:'studio-title', id:'studioTitle' }, el.titleIcon, el.title);
+    el.clusters = [h('div', { class:'studio-cluster' }, el.undo, el.redo), el.directions,
       h('div', { class:'studio-cluster' }, iconButton('minus', 'Zoom out', () => zoomBy(1 / 1.25)), el.zoom, iconButton('plus', 'Zoom in', () => zoomBy(1.25)), iconButton('fit', 'Fit diagram to window (0)', () => { S.auto = true; fit(); })),
-      h('div', { class:'studio-cluster' }, labelledButton('download', 'SVG', () => exportAs('svg'), { title:'Save this diagram as an SVG file' }), labelledButton('image', 'PNG', () => exportAs('png'), { title:'Save this diagram as a PNG image' })),
-      h('span', { class:'studio-spacer' }), h('button', { type:'button', onclick:() => close() }, 'Cancel'), el.apply);
+      h('div', { class:'studio-cluster' }, labelledButton('download', 'SVG', () => exportAs('svg'), { title:'Save this diagram as an SVG file' }), labelledButton('image', 'PNG', () => exportAs('png'), { title:'Save this diagram as a PNG image' }))];
+    const bar = h('header', { class:'studio-bar' }, el.heading, ...el.clusters, h('span', { class:'studio-spacer' }), el.cancel = h('button', { type:'button', onclick:() => close() }, 'Cancel'), el.apply);
     el.palette = h('aside', { class:'studio-palette', 'aria-label':'Shapes' });
     el.world = h('div', { class:'studio-world' });
     el.overlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); el.overlay.setAttribute('class', 'studio-overlay');
@@ -77,14 +78,16 @@
     el.inspector = h('section', { class:'studio-inspector', 'aria-label':'Selected item' });
     el.code = h('textarea', { spellcheck:false, 'aria-label':'Mermaid source', oninput:codeChanged }); el.error = h('output');
     el.ghost = h('div', { class:'studio-ghost', hidden:true });
-    el.dialog = h('dialog', { class:'studio', 'aria-labelledby':'studioTitle' }, bar, h('div', { class:'studio-body' }, el.palette, el.canvas, h('div', { class:'studio-side' }, el.inspector, h('section', { class:'studio-code' }, h('h3', {}, 'Mermaid code'), el.code, el.error))), el.ghost);
+    el.side = h('div', { class:'studio-side' }, el.inspector, h('section', { class:'studio-code' }, h('h3', {}, 'Mermaid code'), h('button', { type:'button', class:'studio-codes', 'aria-expanded':'false', onclick:event => { const open = event.currentTarget.parentElement.classList.toggle('open'); event.currentTarget.textContent = open ? 'Hide code' : 'Show code'; event.currentTarget.setAttribute('aria-expanded', String(open)); } }, 'Show code'), el.code, el.error)); el.body = h('div', { class:'studio-body' }, el.palette, el.canvas, el.side);
+    el.dialog = h('dialog', { class:'studio', 'aria-labelledby':'studioTitle' }, bar, el.body, el.ghost);
+    el.tools = h('div', { class:'studio-tools' }); el.stageBox = h('div', { class:'studio embedded stage diagram' }); el.trayBox = h('div', { class:'studio embedded diagram' }, el.tools); for (const box of [el.stageBox, el.trayBox]) box.addEventListener('keydown', keyDown);
     document.body.append(el.dialog);
     el.canvas.addEventListener('pointerdown', canvasDown); el.canvas.addEventListener('pointermove', canvasMove); el.canvas.addEventListener('pointerup', dragEnd); el.canvas.addEventListener('pointercancel', dragCancel);
     el.canvas.addEventListener('pointerleave', () => { if (S && !S.drag) { S.hover = null; draw(); } });
     el.canvas.addEventListener('dblclick', event => { const hit = hitTest(toWorld(event)); if (hit) { select(hit); beginEdit(hit); } });
-    el.canvas.addEventListener('wheel', event => { event.preventDefault(); if (event.ctrlKey || !event.shiftKey) zoomBy(Math.exp(-event.deltaY * .0014), event); else { S.auto = false; S.pan.x -= event.deltaY; place(); } }, { passive:false });
+    el.canvas.addEventListener('wheel', event => { if (S.embedded && !event.ctrlKey) return; event.preventDefault(); if (event.ctrlKey || !event.shiftKey) zoomBy(Math.exp(-event.deltaY * .0014), event); else { S.auto = false; S.pan.x -= event.deltaY; place(); } }, { passive:false });
     el.dialog.addEventListener('keydown', keyDown);
-    el.dialog.addEventListener('cancel', event => { event.preventDefault(); if (S.drag) dragCancel(); else if (S.selection) select(null); else close(); });
+    el.dialog.addEventListener('cancel', event => { event.preventDefault(); if (S.drag) dragCancel(); else if (S.selection) select(null); else if (S.live) collapse(); else close(); });
     new ResizeObserver(() => { if (S?.svg) { if (S.auto) fit(); else draw(); } }).observe(el.canvas);
     return el;
   }
@@ -93,10 +96,27 @@
   async function open({ source, isNew = false, onApply }) {
     ui ??= build();
     S = { text:source, saved:isNew ? null : source, onApply, model:null, history:[source], at:0, selection:null, hover:null, drag:null, pan:{ x:0, y:0 }, zoom:1, auto:true, geo:null, svg:null, size:{ w:0, h:0 }, revision:0, codeTimer:null };
-    ui.apply.lastChild.textContent = isNew ? 'Insert into document' : 'Update document';
+    ui.cancel.hidden = false; ui.apply.lastChild.textContent = isNew ? 'Insert into document' : 'Update document';
     ui.world.replaceChildren(); ui.overlay.replaceChildren(); ui.error.textContent = ''; ui.dialog.showModal();
     await loadText(source); ui.canvas.focus();
   }
+  /* ---------- On the page ---------- */
+  function mount({ source, stage, tray, onChange, onDone }) {
+    ui ??= build(); S = { text:source, saved:source, onChange, onDone, live:true, model:null, history:[source], at:0, selection:null, hover:null, drag:null, pan:{ x:0, y:0 }, zoom:1, auto:true, geo:null, svg:null, size:{ w:0, h:0 }, revision:0, codeTimer:null };
+    ui.world.replaceChildren(); ui.overlay.replaceChildren(); ui.error.textContent = ''; stage.append(ui.stageBox); tray.append(ui.trayBox); embed(); ui.canvas.focus({ preventScroll:true }); return loadText(source);
+  }
+  function embed() { S.embedded = true; ui.stageBox.append(ui.canvas); ui.tools.append(...ui.clusters); ui.trayBox.append(ui.palette, ui.side); document.body.append(ui.ghost); }
+  function gather() { ui.heading.after(...ui.clusters); ui.body.append(ui.palette, ui.canvas, ui.side); ui.dialog.append(ui.ghost); }
+  /* Fills the window with the same diagram, then puts it back on the page. */
+  function expand() { if (!S?.embedded) return; S.embedded = false; gather(); ui.cancel.hidden = true; ui.apply.lastChild.textContent = 'Back to the page'; ui.dialog.showModal(); S.auto = true; fit(); ui.canvas.focus(); }
+  function collapse() { ui.dialog.close(); embed(); S.auto = true; fit(); ui.canvas.focus({ preventScroll:true }); }
+  /* A label still being typed and an edit still being checked are finished first. Code with a mistake is kept too: the page then says what is wrong. */
+  async function unmount() {
+    if (!S?.live) return; const session = S; ui.canvas.querySelector('.studio-inline')?.blur(); if (S.codeDirty || S.broken) { clearTimeout(S.codeTimer); S.codeDirty = false; S.onChange(ui.code.value); } await queue; if (S !== session) return;
+    if (!S.embedded) ui.dialog.close(); S = null; ui.ghost.hidden = true; gather(); ui.stageBox.remove(); ui.trayBox.remove(); ui.world.replaceChildren(); ui.overlay.replaceChildren();
+  }
+  function tell() { if (S?.live) S.onChange(S.text); }
+
   async function close(force = false) {
     if (!S) return;
     await flushCode();
@@ -105,7 +125,7 @@
     clearTimeout(S.codeTimer); ui.ghost.hidden = true; S = null; ui.dialog.close();
   }
   async function apply() {
-    await flushCode(); if (!S) return;
+    if (S?.live) { if (S.embedded) S.onDone(); else collapse(); return; } await flushCode(); if (!S) return;
     if (S.broken) { toast('Fix the Mermaid code before adding it to the document.'); ui.code.focus(); return; }
     const { onApply, text } = S; await close(true); onApply(text);
   }
@@ -151,7 +171,7 @@
       if (problem) { S.model = parse(before); toast('Mermaid cannot draw that change, so it was undone.'); refreshPanels(); draw(); return; }
       S.text = text; S.model = parse(text); if (picked !== undefined) S.selection = picked;
       S.selection = keepSelection(S.selection); if (options.refit) S.auto = true;
-      if (text !== before) { S.history.splice(S.at + 1); S.history.push(text); S.at++; }
+      if (text !== before) { S.history.splice(S.at + 1); S.history.push(text); S.at++; tell(); }
       ui.code.value = text; ui.error.textContent = ''; refreshPanels(); if (text !== before) await render(); else draw();
       if (S === session && options.edit && S.selection) beginEdit(S.selection);
     }).catch(error => { console.error('Diagram studio:', error); if (S === session) toast('Something went wrong with that change.'); });
@@ -159,13 +179,13 @@
   }
   async function travel(step) {
     await flushCode(); const next = S.at + step; if (next < 0 || next >= S.history.length) return;
-    S.at = next; await loadText(S.history[next]);
+    S.at = next; if (await loadText(S.history[next])) tell();
   }
   function codeChanged() { clearTimeout(S.codeTimer); S.codeDirty = true; S.codeTimer = setTimeout(flushCode, 350); }
   async function flushCode() {
     if (!S?.codeDirty) return; clearTimeout(S.codeTimer); S.codeDirty = false;
     const text = ui.code.value; if (text === S.text) { S.broken = false; ui.error.textContent = ''; ui.code.setAttribute('aria-invalid', 'false'); return; }
-    if (await loadText(text, { keepCode:true })) { S.history.splice(S.at + 1); S.history.push(text); S.at++; refreshPanels(); }
+    if (await loadText(text, { keepCode:true })) { S.history.splice(S.at + 1); S.history.push(text); S.at++; refreshPanels(); tell(); }
   }
 
   /* ---------- Rendering and geometry ---------- */
@@ -245,7 +265,7 @@
   const toScreenBox = b => ({ ...toScreen(b), w:b.w * S.zoom, h:b.h * S.zoom });
   function place() { ui.world.style.transform = `translate(${S.pan.x}px, ${S.pan.y}px) scale(${S.zoom})`; ui.zoom.textContent = Math.round(S.zoom * 100) + '%'; draw(); }
   function fit() {
-    const w = ui.canvas.clientWidth, height = ui.canvas.clientHeight, margin = 70; if (!w || !S.svg) return;
+    const w = ui.canvas.clientWidth, height = ui.canvas.clientHeight, margin = S.embedded ? 30 : 70; if (!w || !S.svg) return;
     S.zoom = clamp(Math.min((w - margin * 2) / S.size.w, (height - margin * 2) / S.size.h), .15, 1.3);
     S.pan = { x:(w - S.size.w * S.zoom) / 2, y:(height - S.size.h * S.zoom) / 2 }; place();
   }
@@ -505,7 +525,7 @@
   function keyDown(event) {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName), mod = event.ctrlKey || event.metaKey, key = event.key.toLowerCase();
     if (mod && key === 'enter') { event.preventDefault(); apply(); return; } if (mod && ['s', 'o', 'p'].includes(key)) { event.preventDefault(); return; }
-    if (typing) return;
+    if (typing) return; if (S.embedded && key === 'escape' && (S.drag || S.selection)) { event.preventDefault(); event.stopPropagation(); if (S.drag) dragCancel(); else select(null); return; }
     if (mod && key === 'z') { event.preventDefault(); travel(event.shiftKey ? 1 : -1); return; } if (mod && key === 'y') { event.preventDefault(); travel(1); return; }
     if (mod && key === 'd') { event.preventDefault(); duplicate(); return; }
     if (event.target !== ui.canvas || mod) return;
@@ -569,10 +589,10 @@
     ui.directions.hidden = !visual || S.model.type === 'sequence';
     if (!ui.directions.hidden) for (const button of ui.directions.children) button.setAttribute('aria-pressed', String(button.dataset.direction === S.model.direction));
     const paletteKey = visual ? S.model.type : 'code'; if (ui.palette.dataset.kind !== paletteKey) { ui.palette.dataset.kind = paletteKey; buildPalette(visual ? kind : null); }
-    buildInspector(visual);
+    buildInspector(visual); if (!visual) { const box = ui.code.parentElement; box.classList.add('open'); box.querySelector('.studio-codes').textContent = 'Hide code'; }
   }
   function buildPalette(kind) {
-    if (!kind) { ui.palette.replaceChildren(h('h3', {}, 'Code editing'), h('p', { class:'studio-tips' }, 'Edit the Mermaid code on the right and the picture updates as you type.')); return; }
+    if (!kind) { ui.palette.replaceChildren(h('h3', {}, 'Code editing'), h('p', { class:'studio-tips' }, 'Edit the Mermaid code and the picture updates as you type.')); return; }
     const buttons = kind.palette.map(item => { const button = h('button', { type:'button', class:'studio-shape', title:`Drag onto the diagram, or click to add: ${item.label}` }, root.Icons.create(item.icon, 26), item.label);
       button.addEventListener('pointerdown', event => { if (event.button !== 0) return; S.drag = { kind:'palette', item, start:{ x:event.clientX, y:event.clientY } }; button.setPointerCapture(event.pointerId); });
       button.addEventListener('pointermove', event => { if (S?.drag?.item === item) dragMove(event); }); button.addEventListener('pointerup', dragEnd); button.addEventListener('pointercancel', dragCancel);
@@ -586,10 +606,10 @@
   const choices = (label, buttons) => h('div', { class:'studio-field', role:'group', 'aria-label':label }, h('span', {}, label), h('div', { class:'studio-choices' }, buttons));
   const actions = (...buttons) => h('div', { class:'studio-actions' }, buttons);
   const removeButton = (label = 'Delete') => labelledButton('trash', label, removeSelection);
-  function buildInspector(visual) {
+  function buildInspector(visual) { ui.inspector.classList.toggle('idle', !S.selection);
     const key = ui.inspector.contains(document.activeElement) ? document.activeElement.dataset.key : null, s = S.selection, m = S.model; let parts;
     if (!visual) parts = [h('h3', {}, 'Code only'), h('p', {}, `This diagram is shown live but edited as code, because ${m.unsupported}.`)];
-    else if (!s) parts = [h('h3', {}, 'Nothing selected'), h('p', {}, m.type === 'sequence' ? 'Click a message, name, note or frame to change it. Drag between lifelines to draw a message.' : 'Click a box or line to change it. Drag a shape from the left to add one.')];
+    else if (!s) parts = [h('h3', {}, 'Nothing selected'), h('p', {}, m.type === 'sequence' ? 'Click a message, name, note or frame to change it. Drag between lifelines to draw a message.' : 'Click a box or line to change it. Drag a shape onto the diagram, or click it, to add one.')];
     else parts = [h('h3', {}, { node:'Box', edge:'Connection', group:'Group', person:'Participant', item:'Message', caption:'Frame' }[s.kind]), ...INSPECT[s.kind](m, s)];
     ui.inspector.replaceChildren(...parts.flat().filter(Boolean)); if (key) [...ui.inspector.querySelectorAll('[data-key]')].find(el => el.dataset.key === key)?.focus();
   }
@@ -654,5 +674,5 @@
     } catch (error) { console.error('Diagram export:', error); toast('Could not export this diagram.'); }
   }
 
-  root.DiagramStudio = Object.freeze({ open, configure:options => { saveBlob = options.saveBlob; }, get isOpen() { return !!S; } });
+  root.DiagramStudio = Object.freeze({ open, mount, unmount, expand, configure:options => { saveBlob = options.saveBlob; }, get isOpen() { return !!S && !S.live; } });
 })(globalThis);

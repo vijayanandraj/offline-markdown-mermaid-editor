@@ -3,13 +3,13 @@
 <p align="center">A free, private editor for scientific and technical writing.</p>
 <p align="center"><b><a href="https://sciepad.vercel.app">Open it in your browser</a></b> &nbsp;·&nbsp; <b><a href="https://github.com/vijayanandraj/sciepad/releases/latest">Download for Windows</a></b></p>
 
-![SciePad with a document on the left and the finished page on the right, showing a formula, a reaction equation, and the structure of aspirin](docs/images/editor.png)
+![SciePad showing a finished page with a formula, the structure of aspirin and a table, and a panel of things to insert beside it](docs/images/editor.png)
 
-SciePad is for papers, lab reports, exam papers, and technical documents: anything where words sit next to formulas, structures, tables, and diagrams. You write in plain text and see the finished page as you type. Formulas, molecules, tables, and diagrams each have a visual editor, so you do not need to know LaTeX.
+SciePad is for papers, lab reports, exam papers, and technical documents: anything where words sit next to formulas, structures, tables, and diagrams. You write straight onto the finished page. Click a formula, molecule, table, or diagram and its tools appear beside the page, so you do not need to know LaTeX or Markdown.
 
 | Write | With |
 | --- | --- |
-| **Formulas** | A palette of maths and a live preview, or LaTeX if you know it |
+| **Formulas** | Buttons for maths, and parts you click and fill in, or LaTeX if you know it |
 | **Molecules** | A drag-and-drop structure editor that works out the formula and mass |
 | **Reactions and units** | A chemistry palette, or mhchem commands |
 | **Tables** | A small spreadsheet that takes a paste from Excel or Google Sheets |
@@ -22,11 +22,23 @@ Export to **PDF**, or to **Word** with equations that can still be edited there.
 
 > SciePad was called "Offline Markdown Editor" until version 1.2, at offline-markdown-mermaid-editor.vercel.app. That address still works. Browsers keep documents separately for each address, so open the old one and choose **Copy my documents there** to bring yours across.
 
+## Writing on the page
+
+| Do this | To get this |
+| --- | --- |
+| Click any text | Write there; **Enter** starts a new paragraph or list item |
+| Click a formula, molecule, table, or diagram | Change it where it stands, with its tools beside the page |
+| Press **/** on an empty line, or **+** beside a block | A list of everything you can insert |
+| Press **Esc**, then the arrow keys | Move between blocks; Enter opens one, Del removes it |
+| **Ctrl+Z** and **Ctrl+Y** | Undo and redo every change, including drawings and Clear |
+
+The document is always a plain Markdown file underneath. **Split** shows the source beside the page, and **Source** shows only the source. In a narrow window the tools move to the bottom.
+
 ## Molecules
 
 ![Drawing benzoic acid: a ring is dropped on the page, a bond is pulled out, a double bond and an OH group are added, and the structure is inserted](docs/images/structure-editor.gif)
 
-Choose **Σ > Draw structure**, or double-click a structure on the page.
+Choose **Molecule** under Insert, or click a structure on the page. The arrows button gives the drawing the whole window.
 
 | Do this | To get this |
 | --- | --- |
@@ -40,13 +52,13 @@ Choose **Σ > Draw structure**, or double-click a structure on the page.
 
 The molecular formula and relative mass update as you draw. Atoms with too many bonds are pointed out, and missing hydrogens can be filled in with one click.
 
-Drawings are saved as [chemfig](https://ctan.org/pkg/chemfig) code, a syntax used in LaTeX, which you can also see and edit beside the drawing. Reaction schemes are written as code in the chemistry editor.
+Drawings are saved as [chemfig](https://ctan.org/pkg/chemfig) code, a syntax used in LaTeX, which **Show code** lets you see and edit. Reaction schemes are written as code.
 
 ## Chemistry
 
 ![A chemistry exam paper with a structural formula and marks](docs/images/chemistry-paper.png)
 
-**Σ > Chemistry editor** (Ctrl+Shift+M) has equations, ions, units, molecules, rings, lone pairs, and reaction schemes to pick from. They work in text, in tables, and between dollar signs.
+**Reaction** under Insert (Ctrl+Shift+M) has equations, ions, units, molecules, rings, lone pairs, and reaction schemes to pick from. They work in text, in tables, and between dollar signs.
 
 | Type this | To get this |
 | --- | --- |
@@ -56,23 +68,25 @@ Drawings are saved as [chemfig](https://ctan.org/pkg/chemfig) code, a syntax use
 | `\chemfig{*6(-=-(-OH)=-=)}` | A structure |
 | `\schemestart \chemfig{A} \arrow{->[heat]} \chemfig{B} \schemestop` | A reaction scheme |
 
-![The chemistry editor showing ring structures and a preview of aspirin](docs/images/chemistry-editor.png)
-
 Structures are drawn by a renderer written for SciePad. It covers atoms, all nine bond types, angles, branches, rings and fused rings, hooks, charges and lone pairs, `\definesubmol`, `\chemname`, and one-line schemes. Electron-pushing arrows (`\chemmove`), vertical or branching schemes, and polymer brackets are not supported. Anything it cannot draw is shown in red with the reason, rather than drawn wrongly.
 
 ## Maths and exam papers
 
 ![An exam paper with fractions, simultaneous equations, marks, and sub-questions](docs/images/exam-paper.png)
 
-**Σ > Formula editor** (Ctrl+M) has fractions, roots, integrals, matrices, geometry, statistics, and Greek letters. Double-click a formula on the page to change it.
+**Formula** under Insert (Ctrl+M) has fractions, roots, integrals, matrices, geometry, statistics, and Greek letters. Click a part of the formula, such as the top of a fraction, and type to change it; Tab goes to the next part.
 
-![The formula editor with a palette of algebra structures and a live preview](docs/images/formula-editor.png)
+![A formula on the page with one part chosen, and the box and buttons that change it](docs/images/formula-editor.png)
+
+For an exam paper, **Insert > Exam paper** adds questions, parts, marks, and working space. Later questions are numbered again, and the outline shows the marks for each question and in all.
+
+In the source these are written as:
 
 | Type this | To get this |
 | --- | --- |
 | `$x^2 + 1$` or `\(x^2 + 1\)` | A formula within a sentence |
 | `$$x^2 + 1$$` or `\[x^2 + 1\]` | A formula on its own line, centred |
-| `[3 marks]` | Marks at the right-hand edge; the total shows in the status bar |
+| `[3 marks]` | Marks at the right-hand edge; the total shows in the outline |
 | `\vspace{3cm}` on its own line | Blank working space |
 | `\newpage` on its own line | A page break in PDF and Word |
 
@@ -80,9 +94,9 @@ In documents with marks, sub-questions are numbered (a), (b) and (i), (ii). Pric
 
 ## Tables
 
-![The table editor, with formulas in cells and a toolbar for rows, columns, alignment, and sorting](docs/images/table-editor.png)
+![A table being edited on the page, with buttons for rows, columns, alignment, and sorting beside it](docs/images/table-editor.png)
 
-Choose **Table** in the toolbar, or double-click a table on the page.
+Choose **Table** under Insert, or click a table on the page.
 
 | Do this | To get this |
 | --- | --- |
@@ -98,7 +112,7 @@ Untick **First row is a heading** for a plain grid, such as a name box or an ans
 
 ![Editing a flowchart: a decision is dropped on a line, a new box is pulled out and connected back, a box is recoloured, and the document updates](docs/images/studio-flowchart.gif)
 
-Choose **Diagram** in the toolbar, or double-click a diagram on the page. The canvas is the diagram [Mermaid](https://mermaid.js.org) really draws, so what you arrange is what the document shows.
+Choose one under **Insert > Diagrams**, or click a diagram on the page. The canvas is the diagram [Mermaid](https://mermaid.js.org) really draws, so what you arrange is what the document shows.
 
 | Do this | To get this |
 | --- | --- |
@@ -113,17 +127,17 @@ Choose **Diagram** in the toolbar, or double-click a diagram on the page. The ca
 
 Flowchart, sequence, state, class, and entity relationship diagrams can be edited visually. Other types, and diagrams using syntax the studio cannot follow, open with live code editing instead, so nothing in them is lost. Diagrams can be saved as SVG or PNG.
 
-| Start or edit a diagram | Class diagrams | Dark mode |
+| On the page | Class diagrams, using the whole window | Dark mode |
 | --- | --- | --- |
-| ![The Diagram menu, with a visual designer and starter code for each type](docs/images/diagram-menu.png) | ![A class diagram in the studio, with the selected class and its members in the side panel](docs/images/studio-class.png) | ![A flowchart with a group in the studio in dark mode](docs/images/studio-dark.png) |
+| ![A flowchart being edited on the page, with shapes to drag beside it](docs/images/diagram.png) | ![A class diagram in the studio, with the selected class and its members in the side panel](docs/images/studio-class.png) | ![A flowchart with a group in the studio in dark mode](docs/images/studio-dark.png) |
 
 ## Documents and sharing
 
-- **Documents** keeps everything you write in this browser or app, saved as you type.
-- **Open file** (Ctrl+O) and **Save as** (Ctrl+S saves again) work with ordinary Markdown files, so your writing is never locked in.
-- **Word export** keeps headings, lists, tables, and numbering. Formulas and reaction equations become native Word equations; structures and diagrams become pictures.
-- **Share link** copies a read-only link that contains the document itself. The document travels in the part of the link that browsers never send to a server. Documents with embedded images make long links that some chat or email apps cut off.
-- **Full preview** fills the screen for reading. Esc closes it.
+- **Documents** keeps everything you write in this browser or app, saved as you type. A template starts a new document, and never replaces what you have.
+- **File > Open file** (Ctrl+O) and **Save to a file** (Ctrl+S) work with ordinary Markdown files, so your writing is never locked in.
+- **Export** makes Word, PDF, HTML, and Markdown files. Word keeps headings, lists, tables, and numbering. Formulas and reaction equations become native Word equations; structures and diagrams become pictures.
+- **Export > Copy a read-only link** copies a link that contains the document itself. The document travels in the part of the link that browsers never send to a server. Documents with embedded images make long links that some chat or email apps cut off.
+- The **eye** button fills the screen for reading. Esc closes it.
 
 ## Windows app
 
@@ -146,11 +160,15 @@ Then open `index.html`. There is no framework or bundler: the page is `index.htm
 
 | Path | What it holds |
 | --- | --- |
-| `assets/math.js`, `math-editor.js` | Formulas and chemistry in Markdown, and their palettes |
+| `assets/live-page.js` | Writing on the page, and the panel beside it |
+| `assets/blocks.js` | Where each part of the page sits in the Markdown source |
+| `assets/history.js` | Undo and redo |
+| `assets/math.js`, `math-parts.js`, `math-editor.js` | Formulas and chemistry in Markdown, their parts, and their palettes |
 | `assets/chemfig.js` | The structure renderer |
 | `assets/structure-model.js`, `structure-editor.js` | Drawing molecules, and converting them to and from chemfig |
 | `assets/tables.js`, `table-editor.js` | Tables |
 | `assets/diagram-models.js`, `diagram-studio.js` | Diagrams |
+| `assets/templates.js` | The welcome page, document templates, and starter diagrams |
 | `assets/docx-export.js` | Word export |
 | `src-tauri/` | The Windows app |
 

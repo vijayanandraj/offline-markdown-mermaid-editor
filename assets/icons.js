@@ -67,7 +67,7 @@
     trash:'<path d="M4 6.500h16M9 6.500V4h6v2.500M6 6.500L7 21h10l1-14.500M10 11v6M14 11v6"/>',
     pencil:'<path d="M4 20l1-5L16 4l4 4L9 19z"/><path d="M13.500 6.500l4 4"/>', wand:'<path d="M4 20L15 9"/><path d="M17.500 2.500l.8 2.200 2.200.8-2.200.8-.8 2.200-.8-2.200-2.200-.8 2.200-.8zM8 3v3M6.500 4.500h3M20 13v3M18.500 14.500h3"/>',
     undo:'<path d="M8 5L3.500 9.500 8 14"/><path d="M4 9.500h10a5.500 5.500 0 0 1 0 11H9"/>', redo:'<path d="M16 5l4.500 4.500L16 14"/><path d="M20 9.500H10a5.500 5.500 0 0 0 0 11h5"/>',
-    fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', download:'<path d="M12 3v12M7 10.500l5 5 5-5M4 20h16"/>',
+    expand:'<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>', fit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', download:'<path d="M12 3v12M7 10.500l5 5 5-5M4 20h16"/>',
     down:'<path d="M12 4v16M6 14l6 6 6-6"/>', up:'<path d="M12 20V4M6 10l6-6 6 6"/>', right:'<path d="M4 12h16M14 6l6 6-6 6"/>', left:'<path d="M20 12H4M10 6l-6 6 6 6"/>',
     swap:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>', group:'<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3.500 2.500"/><rect x="7" y="8" width="10" height="8" rx="1"/>',
     pointer:'<path d="M5 3l14 8-6 2-2.500 6z"/>',
