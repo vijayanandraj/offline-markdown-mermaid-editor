@@ -68,8 +68,66 @@ fn read_text(path: &Path) -> CommandResult<TextFile> {
     })
 }
 
+#[link(name = "kernel32")]
+extern "system" {
+    fn GetCurrentPackageFamilyName(length: *mut u32, name: *mut u16) -> i32;
+}
+
+/// The name Windows gives the Microsoft Store version, or nothing for the version from the installer.
+fn store_package() -> Option<String> {
+    // A program started by a Store app can inherit that app's name, so make sure this one came in a package.
+    if !std::env::current_exe().ok()?.with_file_name("AppxManifest.xml").is_file() {
+        return None;
+    }
+    let (mut name, mut length) = ([0u16; 128], 128);
+    // SAFETY: `length` is the size of `name`, which Windows fills with a name ending in a zero.
+    let result = unsafe { GetCurrentPackageFamilyName(&mut length, name.as_mut_ptr()) };
+    (result == 0 && length > 1).then(|| String::from_utf16_lossy(&name[..length as usize - 1]))
+}
+
+/// Where documents and settings are kept. The Store version has a folder of its own: Windows would otherwise split its
+/// changes between the installer version's folder and a private copy, which could damage the documents in both.
+fn data_dir(app: &AppHandle) -> Option<PathBuf> {
+    match store_package() {
+        Some(package) => Some(app.path().local_data_dir().ok()?.join("Packages").join(package).join("LocalState")),
+        None => app.path().app_local_data_dir().ok(),
+    }
+}
+
+fn copy_dir(from: &Path, to: &Path) -> std::io::Result<()> {
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
+/// Copies the documents of the installer version the first time the Store version starts. The originals are left alone.
+fn bring_documents(from: &Path, to: &Path) -> std::io::Result<()> {
+    let documents = Path::new("EBWebView").join("Default").join("Local Storage");
+    if to.join("EBWebView").exists() || !from.join(&documents).is_dir() {
+        return Ok(());
+    }
+    // Copied under another name first, so that stopping halfway never leaves half of the documents in place.
+    let partial = to.join("bringing-documents");
+    if partial.exists() {
+        fs::remove_dir_all(&partial)?;
+    }
+    copy_dir(&from.join(&documents), &partial.join("Default").join("Local Storage"))?;
+    if from.join("known-files.json").is_file() {
+        fs::copy(from.join("known-files.json"), to.join("known-files.json"))?;
+    }
+    fs::rename(partial, to.join("EBWebView"))
+}
+
 fn store_path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_local_data_dir().ok().map(|dir| dir.join("known-files.json"))
+    data_dir(app).map(|dir| dir.join("known-files.json"))
 }
 
 fn allow(app: &AppHandle, path: &Path) {
@@ -261,6 +319,12 @@ pub fn run() {
         ])
         .setup(|app| {
             let handle = app.handle();
+            let data = data_dir(handle);
+            if let (Some(_), Some(data), Ok(installed)) = (store_package(), &data, app.path().app_local_data_dir()) {
+                if let Err(error) = bring_documents(&installed, data) {
+                    eprintln!("Could not copy documents from the installer version: {error}");
+                }
+            }
             if let Some(known) = store_path(handle)
                 .and_then(|path| fs::read(path).ok())
                 .and_then(|json| serde_json::from_slice(&json).ok())
@@ -268,9 +332,12 @@ pub fn run() {
                 *app.state::<Files>().allowed.lock().unwrap() = known;
             }
             queue_arguments(handle, std::env::args().skip(1), &std::env::current_dir().unwrap_or_default());
-            WebviewWindowBuilder::from_config(handle, &app.config().app.windows[0])?
-                .on_navigation(is_editor_page)
-                .build()?;
+            let mut window = WebviewWindowBuilder::from_config(handle, &app.config().app.windows[0])?
+                .on_navigation(is_editor_page);
+            if let Some(data) = data {
+                window = window.data_directory(data);
+            }
+            window.build()?;
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -309,6 +376,25 @@ mod tests {
     fn file_names_survive_the_header() {
         assert_eq!(decode_name("R%C3%A9sum%C3%A9%20100%25.docx"), "Résumé 100%.docx");
         assert_eq!(decode_name("odd%zz%"), "odd%zz%");
+    }
+
+    #[test]
+    fn documents_are_brought_to_the_store_version_once() {
+        let root = std::env::temp_dir().join(format!("sciepad-store-{}", std::process::id()));
+        let (from, to) = (root.join("installed"), root.join("store"));
+        let database = Path::new("EBWebView").join("Default").join("Local Storage").join("leveldb");
+        fs::create_dir_all(from.join(&database)).unwrap();
+        fs::create_dir_all(&to).unwrap();
+        fs::write(from.join(&database).join("000003.log"), "first").unwrap();
+        fs::write(from.join("known-files.json"), "[]").unwrap();
+        bring_documents(&from, &to).unwrap();
+        assert_eq!(fs::read_to_string(to.join(&database).join("000003.log")).unwrap(), "first");
+        assert!(to.join("known-files.json").is_file());
+        // Later starts must not replace what has been written since.
+        fs::write(from.join(&database).join("000003.log"), "second").unwrap();
+        bring_documents(&from, &to).unwrap();
+        assert_eq!(fs::read_to_string(to.join(&database).join("000003.log")).unwrap(), "first");
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
