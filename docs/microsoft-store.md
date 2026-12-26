@@ -34,7 +34,7 @@ Add-AppxPackage -Register src-tauri\target\release\bundle\msix\files\AppxManifes
 
 ## Pricing and availability
 
-Free, in all markets, public.
+Free (a base price of 0), in all markets, public. The currency list looks empty until you type in it.
 
 ## Properties
 
@@ -44,6 +44,8 @@ Free, in all markets, public.
 | Privacy policy | https://sciepad.com/privacy/ |
 | Website | https://sciepad.com |
 | Support | https://github.com/vijayanandraj/sciepad/issues |
+| Uses personal information | Yes. Microsoft counts opening documents and photos as this |
+| Backups to OneDrive | Off, because SciePad says documents stay on the device |
 
 ## Age ratings
 
