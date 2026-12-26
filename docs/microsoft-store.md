@@ -110,10 +110,10 @@ equation editor, chemistry editor, exam paper maker, markdown editor, lab report
 
 | File | Caption |
 | --- | --- |
-| `docs/images/editor.png` | Write on the finished page, with everything you can insert beside it |
+| `docs/images/store-page.png` | Write on the finished page, with everything you can insert beside it |
 | `docs/images/chemistry-paper.png` | Draw molecules where they stand in an exam paper |
 | `docs/images/diagram.png` | Drag shapes to make a diagram |
 | `docs/images/table-editor.png` | Edit tables like a small spreadsheet |
-| `docs/images/exam-paper.png` | Set an exam paper with marks that add themselves up |
+| `docs/images/store-exam.png` | Set an exam paper with marks that add themselves up |
 
 **Store logo** (1:1, 300 × 300): `src-tauri/store/Assets/Square150x150Logo.scale-200.png`
