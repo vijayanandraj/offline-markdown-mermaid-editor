@@ -5,6 +5,7 @@
 html { scroll-behavior:smooth; scroll-padding-top:24px; }
 body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif; overflow-x:clip; }
 img, video { display:block; max-width:100%; height:auto; }
+[hidden] { display:none !important; }
 a { color:var(--link); }
 h1, h2 { margin:0; font-family:"KaTeX_Main",Cambria,Georgia,serif; font-weight:700; line-height:1.08; letter-spacing:-.012em; text-wrap:balance; }
 h1 { font-size:clamp(40px,5.1vw,72px); } h2 { font-size:clamp(31px,3.5vw,48px); }
@@ -21,16 +22,21 @@ h3 { margin:0; font-size:22px; line-height:1.25; }
 header { display:flex; align-items:center; gap:28px; padding:16px var(--side); background:var(--blue); color:#fff; }
 .brand { display:flex; align-items:center; gap:10px; margin-right:auto; color:inherit; font-size:21px; font-weight:700; text-decoration:none; } .brand img { border-radius:9px; box-shadow:0 0 0 2px rgba(255,255,255,.5); }
 header nav { display:flex; gap:26px; } header nav a { padding:10px 0; color:inherit; text-decoration:none; } header nav a:hover { text-decoration:underline; text-underline-offset:5px; }
-.hero { position:relative; display:grid; grid-template-columns:minmax(0,5fr) minmax(0,7fr); gap:clamp(28px,4vw,64px); align-items:center; padding:clamp(28px,4.5vw,72px) var(--side) clamp(48px,6vw,96px); background:var(--blue); color:#fff; overflow:hidden; }
-.pitch { position:relative; } .pitch > p { margin:22px 0 0; max-width:34em; font-size:19px; } .pitch .note { font-size:16px; color:#dbe6ff; }
-.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
-.molecule { position:absolute; left:-90px; bottom:-150px; width:620px; overflow:visible; fill:none; stroke:#fff; stroke-width:9; stroke-linecap:round; opacity:.1; } .molecule text { fill:#fff; stroke:none; font:700 60px Arial,sans-serif; text-anchor:middle; }
-figure { position:relative; margin:0; } figcaption { margin-top:14px; font-size:15px; color:#dbe6ff; }
-video { width:100%; aspect-ratio:16/9; border-radius:12px; background:#17211f; } .hero video { box-shadow:0 18px 0 -6px rgba(10,26,84,.45); }
+.hero { padding:clamp(24px,3.4vw,52px) var(--side) clamp(48px,5vw,80px); background:var(--blue); color:#fff; }
+.hero h1 { font-size:clamp(38px,5.4vw,80px); } .hero h1 em { color:var(--yellow); font-style:normal; } .rest { display:block; }
+/* The question needs the script, so it is only shown when there is one. */
+.who { display:none; flex-wrap:wrap; align-items:center; gap:10px; margin-top:clamp(22px,2.4vw,34px); } .js .who { display:flex; } #iam { min-width:68px; font-size:20px; font-weight:650; }
+.who button { min-height:48px; padding:8px 18px; border:2px solid rgba(255,255,255,.6); border-radius:10px; background:transparent; color:inherit; font:inherit; font-size:18px; font-weight:600; cursor:pointer; } .who button:hover { border-color:#fff; background:rgba(255,255,255,.12); } .who button[aria-pressed="true"] { border-color:#fff; background:#fff; color:var(--blue); }
+.desk { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.42fr); gap:32px clamp(28px,4vw,64px); align-items:start; margin-top:clamp(28px,3vw,44px); }
+.pitch h2 { font-size:clamp(27px,2.4vw,36px); line-height:1.15; } .pitch p { margin:20px 0 0; max-width:32em; font-size:19px; } .pitch .intro { margin:0; font-size:21px; line-height:1.5; } .pitch .note { font-size:16px; color:#dbe6ff; }
+.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; } .hero .button { padding:12px 18px; }
+.shots { aspect-ratio:1080/770; overflow:hidden; border-radius:12px; background:#fff; box-shadow:0 18px 0 -6px rgba(10,26,84,.45); }
+.changed { animation:changed .26s ease-out; } @keyframes changed { from { opacity:.2; transform:translateY(6px); } }
+video { width:100%; aspect-ratio:16/9; border-radius:12px; background:#17211f; }
 
 .stage { position:relative; } .stage .play { position:absolute; left:50%; top:46%; width:92px; height:92px; margin:-46px; border:0; border-radius:50%; background:var(--yellow); color:#17211f; box-shadow:0 6px 24px rgba(0,0,0,.35); cursor:pointer; } .stage .play:hover { background:#ffe27a; } .play svg { display:block; width:40px; margin:0 auto; translate:4px 0; } .stage .play[hidden] { display:none; }
 
-.videos, .uses, .get, .questions { padding:clamp(56px,7vw,112px) var(--side); }
+.anything, .videos, .yours, .get, .questions { padding:clamp(56px,7vw,112px) var(--side); }
 .lead { max-width:40em; margin:14px 0 0; color:var(--soft); font-size:19px; }
 .theatre { display:grid; grid-template-columns:minmax(0,1fr) 380px; gap:32px; align-items:start; margin-top:36px; }
 .now { margin-top:20px; } .now ol { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; padding:0; list-style:none; }
@@ -40,9 +46,9 @@ video { width:100%; aspect-ratio:16/9; border-radius:12px; background:#17211f; }
 .playlist a { display:grid; grid-template-columns:128px 1fr; grid-template-rows:auto 1fr; column-gap:16px; padding:8px; border-radius:10px; color:inherit; text-decoration:none; } .playlist a:hover { background:var(--field); } .playlist a[aria-current] { background:var(--blue); color:#fff; }
 .playlist img { grid-row:1/3; border-radius:6px; } .playlist b { align-self:end; font-size:17px; } .playlist i { color:var(--soft); font-size:14px; font-style:normal; font-weight:400; } .playlist a[aria-current] i { color:#dbe6ff; } .playlist span { font-size:14.5px; line-height:1.35; color:var(--soft); } .playlist a[aria-current] span { color:#dbe6ff; }
 
-.uses { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:clamp(32px,5vw,88px); align-items:center; background:var(--field); }
-/* Shows the page and leaves out the panel beside it, so that the marks on the right can be read. */
-.sheet { align-self:end; margin-bottom:calc(-1 * clamp(56px,7vw,112px)); overflow:hidden; border-radius:10px 10px 0 0; box-shadow:0 0 0 1px rgba(23,33,31,.12), 0 14px 40px rgba(23,33,31,.16); } .sheet img { width:147%; max-width:none; }
+.anything, .yours { background:var(--field); }
+.anything dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:0 clamp(28px,4vw,64px); margin:36px 0 32px; }
+.yours { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); gap:36px clamp(32px,5vw,88px); } .yours dl { margin:0; }
 dl { margin:28px 0 0; } dl div { padding:16px 0; border-top:1px solid var(--line); } dt { font-size:20px; font-weight:650; } dd { margin:4px 0 0; color:var(--soft); }
 
 .pair { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:36px; }
@@ -54,6 +60,6 @@ details { border-top:1px solid var(--line); } details:last-child { border-bottom
 
 footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:18px 48px; padding:40px var(--side) 48px; background:#17211f; color:#e9efee; } footer p { margin:0; max-width:34em; } footer a { color:inherit; } footer nav { display:flex; flex-wrap:wrap; gap:8px 26px; }
 
-@media (max-width:1080px) { .hero { grid-template-columns:minmax(0,1fr); } .theatre { grid-template-columns:minmax(0,1fr); } .playlist { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); } .uses { grid-template-columns:minmax(0,1fr); } .sheet { order:2; } }
-@media (max-width:760px) { header { gap:16px; } header nav { display:none; } .pair, .questions { grid-template-columns:minmax(0,1fr); } .actions .button { width:100%; } .stage .play { width:68px; height:68px; margin:-34px; } .play svg { width:30px; } .now ol { display:grid; } .playlist a { grid-template-columns:104px 1fr; } footer a { padding:8px 0; } }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+@media (max-width:1080px) { .desk { grid-template-columns:minmax(0,1fr); } .theatre { grid-template-columns:minmax(0,1fr); } .playlist { grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); } }
+@media (max-width:760px) { header { gap:16px; } header nav { display:none; } .pair, .yours, .questions { grid-template-columns:minmax(0,1fr); } .actions .button { width:100%; } .shots { aspect-ratio:auto; height:max(340px,71.3vw - 24px); } .shots img { width:max(100%,500px); max-width:none; } .stage .play { width:68px; height:68px; margin:-34px; } .play svg { width:30px; } .now ol { display:grid; } .playlist a { grid-template-columns:104px 1fr; } footer a { padding:8px 0; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .changed { animation:none; } }
