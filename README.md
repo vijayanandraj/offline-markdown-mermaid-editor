@@ -198,6 +198,7 @@ npm test                                             # all of the above, except 
 cargo test --manifest-path src-tauri/Cargo.toml      # the Windows app
 npm run app:dev                                      # run the Windows app from source
 npm run app:build                                    # build its installer, in src-tauri/target/release/bundle/nsis/
+npm run app:store                                    # package it for the Microsoft Store; see docs/microsoft-store.md
 ```
 
 The Windows app is built with [Tauri](https://tauri.app). It needs [Node.js](https://nodejs.org), [Rust](https://rustup.rs) (MSVC toolchain), and the Visual Studio C++ Build Tools with a Windows SDK. Cloudflare Pages publishes sciepad.com by running `npm run build:site`, which puts the landing page from `site/` at the top of `public/` and the editor under `public/app/`. The landing page passes older share links on to the editor. Vercel publishes the same site at the earlier addresses, so that people can copy their documents from there.

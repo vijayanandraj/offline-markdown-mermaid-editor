@@ -10,7 +10,8 @@
     "test": "node --test tests/*.test.mjs",
     "tauri": "tauri",
     "app:dev": "tauri dev",
-    "app:build": "tauri build"
+    "app:build": "tauri build",
+    "app:store": "tauri build --no-bundle && node scripts/build-store.mjs"
   },
   "dependencies": {
     "docx": "9.5.1",
